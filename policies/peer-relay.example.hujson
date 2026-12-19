@@ -1,0 +1,31 @@
+// Merge these entries into the existing tailnet policy; DO NOT replace it.
+// Assign tag:infra and tag:relay to the 3 VPS, tag:restricted-site to a
+// fixed host such as home Proxmox if it is behind a restrictive NAT.
+// Give the automation controller tag:controller ONLY if appropriate.
+{
+  "tagOwners": {
+    "tag:infra": ["autogroup:admin"],
+    "tag:relay": ["autogroup:admin"],
+    "tag:restricted-site": ["autogroup:admin"],
+    "tag:controller": ["autogroup:admin"],
+  },
+  "grants": [
+    {
+      "src": ["tag:controller", "autogroup:admin"],
+      "dst": ["tag:infra"],
+      "ip": ["tcp:22", "tcp:6443"],
+    },
+    {
+      "src": ["tag:restricted-site"],
+      "dst": ["tag:relay"],
+      "app": {"tailscale.com/cap/relay": []},
+    },
+    // Example permission to communicate with a restricted host, independent
+    // of whether the connection is direct, peer-relay, or DERP.
+    {
+      "src": ["tag:controller", "autogroup:admin"],
+      "dst": ["tag:restricted-site"],
+      "ip": ["tcp:22"],
+    },
+  ],
+}

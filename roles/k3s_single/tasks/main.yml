@@ -1,0 +1,78 @@
+---
+- name: Confirm new single-node installation and a pinned release
+  ansible.builtin.assert:
+    that:
+      - confirm_k3s_install | bool
+      - k3s_version is match('^v[0-9]+\.[0-9]+\.[0-9]+\+k3s[0-9]+$')
+      - ansible_distribution == 'Debian'
+      - k3s_pod_cidr is defined
+      - k3s_service_cidr is defined
+      - k3s_cluster_dns is defined
+    fail_msg: "Review firewall, disk and CIDRs. Supply -e confirm_k3s_install=true -e k3s_version=<exact-release>."
+
+- name: Read the Tailscale IPv4 address
+  ansible.builtin.command: tailscale ip -4
+  register: k3s_tail_ip
+  changed_when: false
+  check_mode: false
+
+- name: Check whether K3s already exists
+  ansible.builtin.stat:
+    path: /usr/local/bin/k3s
+  register: k3s_binary
+
+- name: Check for an existing K3s config
+  ansible.builtin.stat:
+    path: /etc/rancher/k3s/config.yaml
+  register: k3s_existing_config
+
+- name: Refuse to overwrite preexisting configuration on a new installation
+  ansible.builtin.assert:
+    that:
+      - k3s_binary.stat.exists or not k3s_existing_config.stat.exists
+    fail_msg: "Existing config detected. Inspect it manually before retrying."
+
+- name: Install new standalone instance
+  when: not k3s_binary.stat.exists
+  block:
+    - name: Ensure K3s configuration directory
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        mode: '0700'
+    - name: Write initial configuration (no bundled public ingress)
+      ansible.builtin.template:
+        src: config.yaml.j2
+        dest: /etc/rancher/k3s/config.yaml
+        mode: '0600'
+    - name: Download official installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/sbin/nodoitc-install-k3s
+        mode: '0700'
+    - name: Install exact selected binary release
+      ansible.builtin.command: /usr/local/sbin/nodoitc-install-k3s
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+        INSTALL_K3S_EXEC: server
+
+- name: Do not silently adopt or upgrade preexisting K3s
+  when: k3s_binary.stat.exists
+  ansible.builtin.debug:
+    msg: "K3s already exists; installation/configuration/upgrade skipped. Verify manually."
+
+- name: Wait for the Kubernetes API and local node
+  ansible.builtin.command: /usr/local/bin/k3s kubectl get nodes
+  register: k3s_check
+  retries: 20
+  delay: 5
+  until: k3s_check.rc == 0
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Wait for the new node to become Ready
+  ansible.builtin.command: "/usr/local/bin/k3s kubectl wait --for=condition=Ready node/{{ inventory_hostname }} --timeout=180s"
+  changed_when: false
+  when:
+    - not ansible_check_mode
+    - not k3s_binary.stat.exists

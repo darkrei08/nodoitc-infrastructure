@@ -1,0 +1,35 @@
+admin_user: holo
+automation_user: ansible
+timezone: Europe/Rome
+# Enable only for systems where renaming is safe (e.g. not a live mail server).
+manage_hostname: false
+security_auto_updates: true
+relay_port: 40000
+base_packages:
+  - ca-certificates
+  - curl
+  - git
+  - sudo
+  - python3
+  - python3-apt
+  - jq
+  - rsync
+  - restic
+  - htop
+  - btop
+  - duf
+  - lsof
+  - tmux
+  - mc
+  - iproute2
+  - iputils-ping
+  - bind9-dnsutils
+  - mtr-tiny
+  - unzip
+  - zstd
+  - unattended-upgrades
+  - apt-listchanges
+# K3s: explicit opt-in and version required in the install command.
+confirm_k3s_install: false
+k3s_version: ""
+confirm_docker_install: false

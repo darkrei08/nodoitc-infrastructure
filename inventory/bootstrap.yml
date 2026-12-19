@@ -1,0 +1,11 @@
+# Replace documentation addresses with actual public IPs.
+all:
+  children:
+    vps:
+      hosts:
+        vps-01:
+          ansible_host: 192.0.2.11
+        vps-02:
+          ansible_host: 192.0.2.12
+        vps-03:
+          ansible_host: 192.0.2.13

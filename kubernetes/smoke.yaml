@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: infra-smoke
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smoke
+  namespace: infra-smoke
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: smoke
+  template:
+    metadata:
+      labels:
+        app: smoke
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: smoke
+  namespace: infra-smoke
+spec:
+  type: ClusterIP
+  selector:
+    app: smoke
+  ports:
+    - port: 80
+      targetPort: 80

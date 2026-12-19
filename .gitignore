@@ -1,0 +1,15 @@
+# Never commit credentials or admin kubeconfigs
+*.pem
+*.key
+*.kubeconfig
+.kube/
+secrets/
+.vault-pass*
+.env
+.env.*
+*.retry
+__pycache__/
+keys/*
+!keys/README.md
+inventory/hosts.local.yml
+inventory/bootstrap.local.yml

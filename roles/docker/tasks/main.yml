@@ -1,0 +1,62 @@
+---
+- name: Require explicit Docker install confirmation and Debian
+  ansible.builtin.assert:
+    that:
+      - confirm_docker_install | bool
+      - ansible_distribution == 'Debian'
+      - ansible_distribution_release in ['bookworm', 'trixie']
+    fail_msg: "Review existing packages and use -e confirm_docker_install=true."
+
+- name: Check installed packages for conflicting runtime variants
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Refuse to replace a different Docker or containerd installation
+  ansible.builtin.assert:
+    that:
+      - "'docker.io' not in ansible_facts.packages"
+      - "'docker-engine' not in ansible_facts.packages"
+      - "'containerd' not in ansible_facts.packages"
+      - "'podman-docker' not in ansible_facts.packages"
+      - "'docker-compose' not in ansible_facts.packages"
+
+- name: Read Debian architecture
+  ansible.builtin.command: dpkg --print-architecture
+  register: docker_arch
+  changed_when: false
+  check_mode: false
+
+- name: Ensure APT keyring directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Install Docker signing key
+  ansible.builtin.get_url:
+    url: https://download.docker.com/linux/debian/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: '0644'
+
+- name: Configure signed Docker repository
+  ansible.builtin.apt_repository:
+    repo: "deb [arch={{ docker_arch.stdout }} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian {{ ansible_distribution_release }} stable"
+    filename: docker
+    state: present
+    update_cache: true
+
+- name: Install Docker packages without changing data-root or deleting volumes
+  ansible.builtin.apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+
+- name: Enable Docker
+  ansible.builtin.systemd:
+    name: docker
+    state: started
+    enabled: true

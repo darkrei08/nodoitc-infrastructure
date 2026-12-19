@@ -1,0 +1,79 @@
+---
+- name: Bootstrap access without removing any existing SSH key
+  hosts: vps
+  remote_user: root
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    public_keys:
+      - user: "{{ admin_user }}"
+        path: "{{ playbook_dir }}/../keys/admin.pub"
+      - user: "{{ automation_user }}"
+        path: "{{ playbook_dir }}/../keys/automation.pub"
+  pre_tasks:
+    - name: Validate controller public keys before changing anything
+      ansible.builtin.assert:
+        that:
+          - admin_user != automation_user
+          - admin_user != 'root'
+          - automation_user != 'root'
+          - lookup('ansible.builtin.file', item.path).startswith('ssh-ed25519 ')
+      loop: "{{ public_keys }}"
+    - name: Ensure Python and sudo are present
+      ansible.builtin.raw: |
+        set -e
+        . /etc/os-release
+        test "$ID" = debian
+        case "$VERSION_ID" in 12|13) ;; *) exit 2 ;; esac
+        if ! command -v python3 >/dev/null || ! command -v sudo >/dev/null; then
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y python3 python3-apt sudo
+          echo NODOITC_INSTALLED
+        fi
+      register: bootstrap_result
+      changed_when: "'NODOITC_INSTALLED' in bootstrap_result.stdout"
+    - name: Gather system facts
+      ansible.builtin.setup:
+    - name: Require Debian
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == 'Debian'
+          - ansible_distribution_major_version in ['12', '13']
+  tasks:
+    - name: Create the human administrator (preserve existing groups and password)
+      ansible.builtin.user:
+        name: "{{ admin_user }}"
+        shell: /bin/bash
+        groups: sudo
+        append: true
+        create_home: true
+    - name: Create dedicated automation account
+      ansible.builtin.user:
+        name: "{{ automation_user }}"
+        shell: /bin/bash
+        create_home: true
+    - name: Create SSH directories
+      ansible.builtin.file:
+        path: "/home/{{ item.user }}/.ssh"
+        state: directory
+        owner: "{{ item.user }}"
+        mode: '0700'
+      loop: "{{ public_keys }}"
+    - name: Add public keys without removing existing keys
+      ansible.builtin.lineinfile:
+        path: "/home/{{ item.user }}/.ssh/authorized_keys"
+        line: "{{ lookup('ansible.builtin.file', item.path) | trim }}"
+        create: true
+        owner: "{{ item.user }}"
+        mode: '0600'
+      loop: "{{ public_keys }}"
+    - name: Permit automation account to elevate (root-equivalent, protect its key)
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/90-nodoitc-automation
+        content: "{{ automation_user }} ALL=(ALL:ALL) NOPASSWD: ALL\n"
+        owner: root
+        group: root
+        mode: '0440'
+        validate: /usr/sbin/visudo -cf %s

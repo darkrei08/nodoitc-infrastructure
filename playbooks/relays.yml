@@ -1,0 +1,22 @@
+---
+- name: Set the peer relay port on designated, already enrolled nodes
+  hosts: relays
+  become: true
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  tasks:
+    - name: Check that the node is authenticated
+      ansible.builtin.command: tailscale status --json
+      register: relay_status
+      changed_when: false
+      check_mode: false
+      no_log: true
+    - name: Refuse to configure disconnected nodes
+      ansible.builtin.assert:
+        that:
+          - (relay_status.stdout | from_json).BackendState == 'Running'
+          - relay_port | int >= 1024
+          - relay_port | int <= 65535
+    - name: Apply relay port (replay-safe; command reports changed each run)
+      ansible.builtin.command: "tailscale set --relay-server-port={{ relay_port | int }}"

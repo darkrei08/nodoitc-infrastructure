@@ -1,0 +1,24 @@
+# Example flow; import only after configuring the prerequisites in README.
+# Secret is a dedicated noninteractive automation key (base64, no passphrase).
+# Store it in the configured Kestra secret backend, never in the flow or Git.
+id: audit-debian
+namespace: nodoitc.infrastructure
+tasks:
+  - id: audit
+    type: io.kestra.plugin.ansible.cli.AnsibleCLI
+    namespaceFiles:
+      enabled: true
+      include:
+        - inventory/**
+        - playbooks/audit.yml
+        - known_hosts
+    env:
+      ANSIBLE_HOST_KEY_CHECKING: "True"
+      ANSIBLE_SSH_PRIVATE_KEY_B64: "{{ secret('ANSIBLE_SSH_PRIVATE_KEY_B64') }}"
+    beforeCommands:
+      - install -d -m 700 ~/.ssh
+      - cp known_hosts ~/.ssh/known_hosts
+      - chmod 600 ~/.ssh/known_hosts
+      - 'umask 077; printf "%s" "$ANSIBLE_SSH_PRIVATE_KEY_B64" | base64 -d > ~/.ssh/id_nodoitc'
+    commands:
+      - ansible-playbook -i inventory/hosts.yml playbooks/audit.yml -u ansible --private-key ~/.ssh/id_nodoitc --limit vps-01

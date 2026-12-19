@@ -1,0 +1,12 @@
+# Independent single-node cluster, not a distributed HA cluster.
+node-name: "{{ inventory_hostname }}"
+node-ip: "{{ k3s_tail_ip.stdout | trim }}"
+tls-san:
+  - "{{ k3s_tail_ip.stdout | trim }}"
+cluster-cidr: "{{ k3s_pod_cidr }}"
+service-cidr: "{{ k3s_service_cidr }}"
+cluster-dns: "{{ k3s_cluster_dns }}"
+write-kubeconfig-mode: "0600"
+disable:
+  - traefik
+  - servicelb

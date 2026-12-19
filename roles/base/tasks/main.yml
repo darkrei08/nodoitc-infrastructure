@@ -1,0 +1,47 @@
+---
+- name: Require Debian 12 or 13
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution == 'Debian'
+      - ansible_distribution_major_version in ['12', '13']
+
+- name: Install common packages (no distribution upgrade)
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Read current timezone
+  ansible.builtin.command: timedatectl show -p Timezone --value
+  register: current_timezone
+  changed_when: false
+  check_mode: false
+
+- name: Configure timezone
+  ansible.builtin.command: "timedatectl set-timezone {{ timezone }}"
+  when: current_timezone.stdout != timezone
+
+- name: Set hostname only when explicitly enabled
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+  when: manage_hostname | bool
+
+- name: Maintain local hostname lookup only when renaming
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s'
+    line: "127.0.1.1 {{ inventory_hostname }}"
+  when: manage_hostname | bool
+
+- name: Configure APT periodic security policy without automatic reboot
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/99-nodoitc-security
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      Unattended-Upgrade::Automatic-Reboot "false";
+  when: security_auto_updates | bool

@@ -1,0 +1,8 @@
+---
+- name: Converge common Debian configuration one node at a time
+  hosts: vps
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - base

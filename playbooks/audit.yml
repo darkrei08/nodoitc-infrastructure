@@ -1,0 +1,27 @@
+---
+- name: Inventory existing services without modifying them
+  hosts: vps
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Read network listeners
+      ansible.builtin.command: ss -lntup
+      register: listeners
+      changed_when: false
+    - name: Read filesystem usage
+      ansible.builtin.command: df -hT
+      register: filesystems
+      changed_when: false
+    - name: Read running services
+      ansible.builtin.command: systemctl list-units --type=service --state=running --no-pager
+      register: services
+      changed_when: false
+    - name: Display audit
+      ansible.builtin.debug:
+        msg:
+          os: "{{ ansible_distribution }} {{ ansible_distribution_version }}"
+          ram_mb: "{{ ansible_memtotal_mb }}"
+          interfaces: "{{ ansible_interfaces }}"
+          listeners: "{{ listeners.stdout_lines }}"
+          filesystems: "{{ filesystems.stdout_lines }}"
+          services: "{{ services.stdout_lines }}"
