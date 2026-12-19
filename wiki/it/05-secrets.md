@@ -1,6 +1,28 @@
-# Gestire i segreti
+# Fase 1 — Identità e segreti
 
-[Indice](README.md) · [Recupero](04-recovery.md)
+[Indice](README.md) · [Indietro: controller](00-configuration.md) · [English](../en/05-secrets.md) · [Avanti: canary](01-runbook.md)
+
+**Dove:** controller; nessuna modifica remota.
+**Prerequisiti:** checkout e inventari locali della fase 0.
+
+## Identità SSH distinte
+
+Genera entrambe le chiavi solo se non esistono; non sovrascrivere. Usa passphrase robuste. La chiave automation equivale a root tramite sudo: custodiscila su un runner dedicato, senza agent forwarding. Se le chiavi esistono già, verifica che siano quelle autorizzate e distinte. Copia soltanto i file .pub.
+
+```bash
+umask 077
+mkdir -p ~/.ssh
+# Only generate a missing key after inspecting its intended path:
+test -e ~/.ssh/nodoitc-admin || test -e ~/.ssh/nodoitc-admin.pub || ssh-keygen -t ed25519 -a 64 -f ~/.ssh/nodoitc-admin
+test -e ~/.ssh/nodoitc-automation || test -e ~/.ssh/nodoitc-automation.pub || ssh-keygen -t ed25519 -a 64 -f ~/.ssh/nodoitc-automation
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/nodoitc-admin ~/.ssh/nodoitc-automation
+cp -n ~/.ssh/nodoitc-admin.pub keys/admin.pub
+cp -n ~/.ssh/nodoitc-automation.pub keys/automation.pub
+git check-ignore keys/admin.pub keys/automation.pub
+cmp ~/.ssh/nodoitc-admin.pub keys/admin.pub
+cmp ~/.ssh/nodoitc-automation.pub keys/automation.pub
+```
 
 ## Vault locale
 
@@ -24,3 +46,5 @@ Le chiavi SSH private restano sul controller. La chiave automation ha privilegi 
 2. Genera una nuova credenziale e aggiorna i consumatori autorizzati.
 3. Verifica l'accesso e registra l'esito senza valori segreti.
 4. Rimuovi le copie obsolete secondo la policy. La sola cancellazione da Git non revoca un segreto.
+
+**Gate:** verifica che le copie pubbliche coincidano con le identità approvate (senza sovrascrivere automaticamente); prepara fingerprint dalla console, accesso di emergenza e backup iniziale recuperabile. Non inserire IP, chiavi o password in Git. Se non hai console/backup/autorizzazione, fermati. [Prosegui al canary](01-runbook.md).

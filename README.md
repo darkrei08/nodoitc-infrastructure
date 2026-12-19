@@ -1,47 +1,54 @@
 # NodoITC Infrastructure
 
-Infrastructure as Code per tre VPS Debian 12/13 e futura integrazione Proxmox.
-**Stato: sviluppo, non certificato per produzione.** Nessun VPS è stato modificato.
+Infrastructure as Code per tre VPS Debian 12/13 e futura integrazione Proxmox/TrueNAS.
 
-## Iniziare
+**Stato: sviluppo — non certificato per produzione.** Nessun VPS è stato
+raggiunto o modificato durante questa attività di sviluppo documentale.
 
-Consulta la [Master Wiki bilingue / Bilingual Master Wiki](wiki/README.md)
-per procedure operative e istruzioni per agenti.
+## Inizia da qui
 
-1. Leggi la [procedura operativa italiana](docs/operations.md).
-2. Configura gli inventari e verifica le fingerprint dalla console del provider.
-3. Conserva le chiavi private fuori da Git. Vedi [secret](docs/secrets.md).
-4. Esegui i controlli in un ambiente Linux isolato, poi valuta un solo canary
-   con autorizzazione esplicita e accesso di recupero.
+**[Apri la Wiki operativa](wiki/README.md)** · [Italiano](wiki/it/README.md) · [English](wiki/en/README.md)
 
-## Componenti
+La Wiki distingue un percorso di preparazione locale, il canary autorizzato,
+il recupero, i servizi opzionali e l'architettura distribuita. Ogni fase ha
+prerequisiti e un criterio di uscita; non eseguire tutti i playbook in blocco.
 
-- [Nodi e Tailscale](docs/nodes.md)
-- [Docker, ingress e K3s](docs/platform.md)
-- [Backup e recupero](docs/backup-recovery.md)
-- [Agenti e Kestra](docs/ai-operations.md)
-- [Migrazione degli script](docs/legacy-script-migration.md)
-- [Stato, limiti e criteri di rilascio](docs/readiness.md)
+- **Operatore:** [Configurazione iniziale](wiki/it/00-configuration.md)
+- **Agente di sviluppo:** [AGENTS.md](AGENTS.md) e [Master prompt](agents/MASTER-PROMPT.md)
+- **Manutentore:** [Criteri di rilascio](docs/readiness.md) e [ticket di produzione](https://github.com/darkrei08/nodoitc-infrastructure/issues)
+- **Wiki nativa GitHub:** [collegamento facoltativo e fonte canonica](wiki/GITHUB-WIKI.md)
+
+## Struttura
+
+| Percorso | Contenuto |
+|---|---|
+| `inventory/`, `keys/`, `policies/` | Esempi di inventario, input chiavi pubbliche, policy di rete |
+| `playbooks/`, `roles/` | Provisioning Debian e ruoli opzionali |
+| `compose/`, `kubernetes/` | Container, registry, cluster e GitOps |
+| `backup/` | Backup Restic e K3s, timer |
+| `kestra/`, `agents/` | Esempi di automazione e contratto agenti |
+| `wiki/`, `docs/` | Guide progressive bilingui e riferimenti tecnici |
+| `tests/`, `scripts/`, `.github/workflows/` | Verifiche locali e CI |
 
 ## Validazione locale
 
-Su un controller Linux con Python 3.11+:
+Dal controller Linux con Python 3.11+:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-ci.txt
+python -m pip install -r requirements-ci.txt
 bash scripts/verify.sh
 ```
 
-Per la verifica completa della CI servono anche ShellCheck e kubectl.
-La CI esegue il bootstrap due volte in container Debian isolati.
-Non eseguire `scripts/integration-bootstrap.sh` su un host reale: crea utenti
-e configurazioni sudo. I controlli non sostituiscono le prove di ripristino.
+La CI aggiunge ShellCheck, rendering Kustomize, scansione dei segreti e
+bootstrap ripetuto in container Debian 12/13. Non eseguire
+`scripts/integration-bootstrap.sh` su macchine reali: crea utenti e sudoers.
+La CI non prova restore, HA, servizi applicativi o accesso ai VPS.
 
-## Sicurezza
+## Sicurezza e governance
 
-Nessuna modifica ai VPS è automatica. I playbook di provisioning richiedono
-inventari reali, chiavi autorizzate e opt-in specifici. Non pubblicare chiavi,
-password, kubeconfig o token. Ansible Vault protegge i dati a riposo, non i log
-o la memoria durante l'esecuzione.
+Sviluppo su `dev`, rilascio stabile su `main`; modifiche mediante branch e
+PR verificabili. Le operazioni remote necessitano di autorizzazione esplicita,
+inventario locale, canary, backup recuperabile e console del provider.
+Mai committare segreti, inventari reali, chiavi o kubeconfig.

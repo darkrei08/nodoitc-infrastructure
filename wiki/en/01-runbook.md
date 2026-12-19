@@ -1,43 +1,9 @@
-# Operations runbook
+# Phase 2 — Debian canary and private network
 
-## Preparation
+[Index](README.md) · [Back: secrets](05-secrets.md) · [Italiano](../it/01-runbook.md) · [Next: recovery](04-recovery.md)
 
-Prerequisites: Debian 12/13 or WSL Debian, private GitHub access, provider console, recoverable backup and authorization for the individual host. Apply commands change the host: stop without authorization.
-
-```bash
-cat /etc/os-release
-sudo apt update
-sudo apt install -y ansible-core openssh-client git gh python3 python3-venv nano
-gh auth login
-mkdir -p ~/projects
-cd ~/projects
-gh repo clone darkrei08/nodoitc-infrastructure
-cd nodoitc-infrastructure
-git status --short --branch
-ansible --version
-```
-
-Expected: clean checkout and working Ansible. If the repository already exists, use the existing checkout without overwriting it.
-
-## Identity and inventory
-
-Generate distinct keys only if absent. Use strong passphrases. The automation key is root-equivalent through sudo. Copy only .pub files.
-
-```bash
-umask 077
-mkdir -p ~/.ssh
-ssh-keygen -t ed25519 -a 64 -f ~/.ssh/nodoitc-admin
-ssh-keygen -t ed25519 -a 64 -f ~/.ssh/nodoitc-automation
-eval "$(ssh-agent -s)"
-ssh-add ~/.ssh/nodoitc-admin ~/.ssh/nodoitc-automation
-cp ~/.ssh/nodoitc-admin.pub keys/admin.pub
-cp ~/.ssh/nodoitc-automation.pub keys/automation.pub
-cp inventory/bootstrap.yml inventory/bootstrap.local.yml
-nano inventory/bootstrap.local.yml
-ansible-inventory -i inventory/bootstrap.local.yml --graph
-```
-
-Replace documentation addresses with real IPs. Keep the vps-01, vps-02, vps-03 names. Do not commit local inventories or keys.
+**Where:** controller and the selected canary console/sessions only.
+**Prerequisites:** phases 0–1, reviewed isolated bootstrap evidence for #1, authorized single-node plan, fingerprint, open provider console, recoverable initial backup and maintenance window. Even read-only SSH requires authorization. Do not run as one batch.
 
 ## Verify SSH
 
@@ -83,7 +49,7 @@ Audit is read-only. Review the preview before applying. Check mode is incomplete
 ansible-playbook -i inventory/bootstrap.local.yml playbooks/audit.yml \
   -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01
 ansible-playbook -i inventory/bootstrap.local.yml playbooks/base.yml \
-  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01 --check --diff
+  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01 --check
 # Apply only after approval
 ansible-playbook -i inventory/bootstrap.local.yml playbooks/base.yml \
   -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01
@@ -99,7 +65,6 @@ ansible-playbook -i inventory/bootstrap.local.yml playbooks/tailscale-install.ym
 ssh -t -i ~/.ssh/nodoitc-automation "ansible@$IP1" \
   'sudo tailscale up --hostname=vps-01'
 ssh -i ~/.ssh/nodoitc-automation "ansible@$IP1" 'tailscale status; tailscale ip -4'
-cp inventory/hosts.yml inventory/hosts.local.yml
 nano inventory/hosts.local.yml
 ```
 
@@ -120,44 +85,8 @@ ansible-playbook -i inventory/hosts.local.yml playbooks/relays.yml \
   -e confirm_relay_config=true
 ```
 
-## Secrets
+## Network gate and stop conditions
 
-Store the Vault password in a password manager, separate from the file. Vault does not protect output or memory. Use no_log for sensitive tasks. Never pass passwords as arguments. This creates an external encrypted file; it does not configure services automatically.
+Verify inventory groups and target select only the canary; record private reachability, sudo, policy and recovery path. A configured UDP relay port does not prove relay traffic; do not replace existing grants. Preserve public SSH/console until alternative access and rollback are proven; no automatic cutover. On failure retain access and follow the [rollback notes](../../docs/operations.md#verifica-e-rollback).
 
-```bash
-umask 077
-ansible-vault create ~/nodoitc-secrets.yml
-ansible-vault edit ~/nodoitc-secrets.yml
-# Only for a playbook that consumes these variables:
-# ansible-playbook ... -e @~/nodoitc-secrets.yml --ask-vault-pass
-```
-
-## Backups and services
-
-Before services, prepare the Restic repository, protected credentials and backup_hosts group as described in [backup](../../docs/backup-recovery.md). Test restore on an isolated host. Stop without proof. Docker is optional and changes the host.
-
-```bash
-# Only after preparing the backup configuration and approving the node
-ansible-playbook -i inventory/hosts.local.yml playbooks/restic.yml \
-  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01 \
-  -e restic_backup_confirm=true
-# On an approved Docker host only
-ansible-playbook -i inventory/hosts.local.yml playbooks/docker.yml \
-  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01 \
-  -e confirm_docker_install=true
-```
-
-Explicitly add the node to backup_hosts and docker_hosts before the relevant commands. Follow [platform](../../docs/platform.md) and [GitOps](../../docs/gitops.md) for TLS, registry, K3s and Argo CD; standalone is not HA.
-
-## Roll out and recover
-
-Repeat steps 2–7 for vps-02 and vps-03, one at a time, changing IP, hostname and --limit. On failure stop, retain console access and compare state against backups. Never restore over live data. Rotate exposed credentials at the service.
-
-For relay-only rollback, from the authorized session:
-
-```bash
-sudo tailscale set --relay-server-port=""
-tailscale status
-```
-
-Record outcome, host, Git revision and checks without secrets. Consult [readiness](../../docs/readiness.md) before release.
+**Exit:** evidence for #1 and #2; proceed to [backup and recovery](04-recovery.md) before services. Other nodes are a release decision, not a blind repetition.

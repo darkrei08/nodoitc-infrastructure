@@ -1,88 +1,68 @@
-# Configurazione iniziale
+# Fase 0 — Controller e laboratorio
 
-[Indice](README.md) · [Runbook](01-runbook.md)
+[Indice](README.md) · [English](../en/00-configuration.md) · [Avanti: identità e segreti](05-secrets.md)
+
+**Dove:** controller Debian 12/13, anche in WSL; nessun accesso ai VPS.
+**Obiettivo:** ottenere un checkout verificabile e configurare inventari locali.
 
 ## 1. Preparare il controller
 
-Usa Debian 12/13, anche in WSL. Esegui i comandi sul controller, non sui VPS.
+Se necessario, prima installa WSL Debian da PowerShell amministrativo
+(`wsl --install -d Debian`) e riavvia se richiesto. In Debian:
 
-~~~bash
+```bash
+cat /etc/os-release
 sudo apt update
-sudo apt install -y ansible-core openssh-client git gh python3 nano
+sudo apt install -y openssh-client git gh python3 python3-venv age nano
 gh auth login
 mkdir -p ~/projects
 cd ~/projects
 gh repo clone darkrei08/nodoitc-infrastructure
 cd nodoitc-infrastructure
-ansible --version
 git status --short --branch
-~~~
+git rev-parse HEAD
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-ci.txt
+ansible --version
+```
 
-Se hai già un checkout, usalo invece di clonare sopra. Atteso: repository corretto e nessuna modifica inattesa.
+Usa il checkout esistente se presente; non clonare sopra altri file.
+Usa `dev` per sviluppo, `main` per una revisione stabile approvata; annota
+il commit effettivo. Ansible dal virtualenv segue i requisiti della CI.
 
-## 2. Configurare il primo nodo
+## 2. Creare le copie locali degli inventari
 
-Copia l'inventario locale e modifica gli indirizzi. I valori qui sotto sono esempi, non IP reali.
-
-~~~bash
+```bash
 cp -n inventory/bootstrap.yml inventory/bootstrap.local.yml
-nano inventory/bootstrap.local.yml
-~~~
-
-~~~yaml
-all:
-  children:
-    vps:
-      hosts:
-        vps-01:
-          ansible_host: "IP_PUBBLICO_01"
-        vps-02:
-          ansible_host: "IP_PUBBLICO_02"
-        vps-03:
-          ansible_host: "IP_PUBBLICO_03"
-~~~
-
-~~~bash
-ansible-inventory -i inventory/bootstrap.local.yml --graph
-ansible-playbook -i inventory/bootstrap.local.yml playbooks/bootstrap.yml --syntax-check
-~~~
-
-Atteso: tre host nell'inventario e sintassi valida. Questo non verifica la connessione.
-
-## 3. Preparare identità e accesso
-
-Segui il passo 1 del runbook per generare le chiavi. Se esistono già, non sovrascriverle. Verifica la fingerprint dalla console del provider prima di accettare SSH. Copia solo la chiave pubblica tramite il metodo consentito dal provider.
-
-Il bootstrap assegna sudo root-equivalente all'account automation. Richiede approvazione e console di recupero. Non procedere su un host esistente senza verificare account e backup.
-
-## 4. Configurare la rete privata
-
-Dopo enrollment Tailscale, copia e modifica l'inventario:
-
-~~~bash
 cp -n inventory/hosts.yml inventory/hosts.local.yml
-nano inventory/hosts.local.yml
+git check-ignore inventory/bootstrap.local.yml inventory/hosts.local.yml
+ansible-inventory -i inventory/bootstrap.local.yml --graph
 ansible-inventory -i inventory/hosts.local.yml --graph
-~~~
+```
 
-Sostituisci ogni ansible_host con l'IP Tailscale reale. Mantieni i gruppi relays, docker_hosts e k3s_hosts soltanto per gli host previsti. Per Restic aggiungi sotto children:
+Modifica le copie locali (non gli esempi tracciati): `bootstrap.local.yml`
+con gli IP pubblici verificati; `hosts.local.yml` con IP Tailscale o MagicDNS
+solo dopo enrollment. Conserva la struttura dei gruppi e i CIDR/DNS dal
+modello, rivedi effettivi ruoli e `inventory/group_vars/all.yml`.
+I gruppi relays, docker_hosts, k3s_hosts indicano una selezione di esempio;
+seleziona soltanto i nodi destinati al servizio e autorizzati. Non pubblicare
+gli inventari o i loro output.
 
-~~~yaml
-    backup_hosts:
-      hosts:
-        vps-01:
-~~~
+## 3. Verificare localmente
 
-Per gli agenti aggiungi agent_hosts soltanto se approvato. Non inserire password o chiavi nell'inventario.
+```bash
+ansible-playbook -i inventory/bootstrap.local.yml playbooks/bootstrap.yml --syntax-check
+bash scripts/verify.sh
+```
 
-~~~bash
-ansible vps -i inventory/hosts.local.yml -m ping -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01
-~~~
+Atteso: tre nodi logici nell'inventario iniziale, sintassi/test/lint verdi.
+Nessuno di questi comandi prova raggiungibilità o provisioning reale.
+Consulta la CI per la prova bootstrap ripetuta su Debian 12 e 13; il
+test di integrazione crea account, quindi va eseguito esclusivamente in
+container usa-e-getta come in CI. Per baseline/systemd serve anche un lab VM.
+Non installare servizi o accedere ai VPS per far passare questa fase.
 
-Atteso: SUCCESS. Se fallisce, mantieni l'accesso di recupero e controlla routing, grant, SSH e fingerprint.
-
-## 5. Applicare e verificare
-
-Segui [runbook](01-runbook.md) per bootstrap, baseline e Tailscale, un nodo alla volta. Configura [segreti](05-secrets.md) e prova [recupero](04-recovery.md) prima dei [servizi](03-services.md).
-
-Registra revisione Git, host, autorizzazione, esiti e attività non eseguite. Non pubblicare inventari locali o credenziali.
+**Gate:** registra SHA, verifiche e limiti. Se un controllo fallisce,
+correggi in un branch e ripeti. Prima di ogni accesso remoto passa alla
+[gestione identità e segreti](05-secrets.md).

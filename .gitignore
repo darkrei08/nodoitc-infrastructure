@@ -20,3 +20,6 @@ __pycache__/
 .venv/
 .ansible/
 .cache/
+
+# Local-only platform variables (review before sharing)
+platform.local.yml

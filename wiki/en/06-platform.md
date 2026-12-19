@@ -1,6 +1,8 @@
-# Optional platform
+# Phase 5 — Configure the optional platform
 
-[Index](README.md) · [Services](03-services.md)
+[Index](README.md) · [Back: services](03-services.md) · [Italiano](../it/06-platform.md) · [Next: distributed AI](07-distributed-ai.md)
+
+**Where:** controller and the selected authorized node. Compose and K3s are independent paths; run only the selected one. Validate configuration in the lab before live use.
 
 ## Traefik and Zot
 
@@ -37,6 +39,18 @@ ansible-playbook -i inventory/hosts.local.yml playbooks/k3s-single.yml \
 
 On the host verify `sudo k3s kubectl get nodes`. Argo CD requires Helm 3 and a local kubeconfig; it does not configure SSO. Read [GitOps](../../docs/gitops.md) before installation. Three standalone clusters are not HA.
 
+After cluster installation and separate approval for Argo CD:
+
+```bash
+ansible-playbook -i inventory/hosts.local.yml playbooks/argocd.yml \
+  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-02 \
+  -e argocd_install_confirm=true -e argocd_kubeconfig=/etc/rancher/k3s/k3s.yaml
+```
+
 ## Kestra and agents
 
 Workflows and agent services are examples requiring isolated validation. See [Kestra](../../docs/kestra.md) and [AI](../../docs/ai-operations.md). Do not enable timers, credentials or production access without separate approval.
+
+## Gate
+
+For Compose verify TLS/authentication and registry persistence; for K3s API, Ready pods, datastore and application volume recovery; for Argo CD authorized access, policy, diff and manual reconciliation. Flux is not installed and HA is not implemented. On failure preserve data and configuration, stop rollout. [#4](https://github.com/darkrei08/nodoitc-infrastructure/issues/4) also requires WAN measurements and an architecture decision. [Continue to distributed AI design](07-distributed-ai.md).

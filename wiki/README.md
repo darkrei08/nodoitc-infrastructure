@@ -1,36 +1,53 @@
 # NodoITC Master Wiki
 
-## Lingue / Languages
+[Italiano — percorso completo](it/README.md) · [English — full path](en/README.md)
 
-- [Italiano — wiki operativa](it/README.md)
-- [English — operations wiki](en/README.md)
+## Orientamento / Orientation
 
-Le pagine seguenti sono il riferimento bilingue originale. / The pages below
-are the original bilingual reference.
+L'obiettivo è amministrare tre VPS Debian 12/13 e integrare in futuro
+Proxmox/TrueNAS, con accesso privato Tailscale. Non è una piattaforma HA già
+operativa. / The goal is to manage three Debian VPS and later integrate
+Proxmox/TrueNAS through private access; HA is not implemented.
 
-**IT:** Punto di ingresso operativo per persone e agenti. Segui i passi in ordine; non applicare modifiche ai VPS senza autorizzazione.
-**EN:** Operational entry point for humans and agents. Follow the steps in order; do not modify VPS hosts without authorization.
+```mermaid
+flowchart TD
+    C["Controller Debian / WSL + Git"] --> L["Lab + CI"]
+    L --> B["Canary: bootstrap + audit"]
+    B --> T["Tailscale + verified SSH"]
+    B --> R["Isolated backup + restore"]
+    T --> P["Optional Compose / standalone K3s"]
+    R --> P
+    T --> A["Distributed agent design"]
+    R --> A
+    P --> V["Release acceptance"]
+    A --> V
+```
 
-## Navigazione / Navigation
+## Percorso / Learning path
 
-| Obiettivo / Goal | Pagina / Page |
-|---|---|
-| Preparare e configurare i nodi / Prepare and configure nodes | [01 — Runbook](01-runbook.md) |
-| Consultare e operare come agente / Work as an agent | [02 — Agent contract](02-agents.md) |
-| Attivare servizi opzionali / Enable optional services | [03 — Services](03-services.md) |
-| Verificare backup e recupero / Verify backup and recovery | [04 — Recovery](04-recovery.md) |
-| Gestire credenziali / Manage credentials | [Secrets](../docs/secrets.md) |
-| Recuperare dati / Recover data | [Backup](../docs/backup-recovery.md) |
-| Container e cluster / Containers and clusters | [Platform](../docs/platform.md), [GitOps](../docs/gitops.md) |
-| Orchestrazione / Orchestration | [Kestra](../docs/kestra.md), [AI](../docs/ai-operations.md) |
-| Limiti e rilascio / Limits and release | [Readiness](../docs/readiness.md), [issues](https://github.com/darkrei08/nodoitc-infrastructure/issues) |
+| Fase / Phase | Italiano | English |
+|---|---|---|
+| 0 — Controller e lab | [Configurazione](it/00-configuration.md) | [Configuration](en/00-configuration.md) |
+| 1 — Identità e segreti | [Credenziali](it/05-secrets.md) | [Credentials](en/05-secrets.md) |
+| 2 — Canary e rete | [Runbook](it/01-runbook.md) | [Runbook](en/01-runbook.md) |
+| 3 — Recovery gate | [Backup e recupero](it/04-recovery.md) | [Backup and recovery](en/04-recovery.md) |
+| 4 — Servizi | [Scelta dei servizi](it/03-services.md) | [Service selection](en/03-services.md) |
+| 5 — Piattaforma | [Configurazione](it/06-platform.md) | [Platform configuration](en/06-platform.md) |
+| 6 — AI e orchestrazione | [Architettura distribuita](it/07-distributed-ai.md) | [Distributed architecture](en/07-distributed-ai.md) |
+| 7 — Rilascio | [Accettazione](it/08-release.md) | [Acceptance](en/08-release.md) |
 
-## Regole di rilascio / Release rules
+## Agenti e manutentori / Agents and maintainers
 
-**IT:** La CI valida sintassi, lint, segreti e bootstrap in container Debian 12/13. Non certifica VPS, restore, HA o servizi applicativi. Parti da un canary con console e backup verificati. Non chiudere SSH pubblico prima di aver provato la rete privata.
-**EN:** CI validates syntax, lint, secrets and bootstrap in Debian 12/13 containers. It does not certify VPS hosts, restores, HA or applications. Start with one canary with verified console access and backups. Never close public SSH before testing private access.
+- [AGENTS.md](../AGENTS.md): contratto di repository / repository contract.
+- [MASTER-PROMPT.md](../agents/MASTER-PROMPT.md): missione riutilizzabile / reusable mission.
+- [Contratto operativo IT](it/02-agents.md) · [Agent contract EN](en/02-agents.md).
+- [Audit repository](../docs/repository-audit.md) · [Readiness](../docs/readiness.md) · [GitHub issues](https://github.com/darkrei08/nodoitc-infrastructure/issues).
+- [GitHub Wiki nativa / Native Wiki bridge](GITHUB-WIKI.md).
 
-## Convenzioni / Conventions
+Le pagine in questa directory sono la fonte canonica versionata tramite PR.
+Le vecchie pagine bilingui alla radice rimandano alle versioni IT/EN.
+La numerazione nei nomi dei file resta compatibile con i link esistenti;
+l'ordine operativo è quello della tabella.
 
-**IT:** I comandi Bash sono per il controller Linux salvo indicazione diversa. Sostituisci i segnaposto; non incollare segreti nei comandi o nei log. Le sezioni IT ed EN descrivono la stessa operazione.
-**EN:** Bash commands run on the Linux controller unless stated otherwise. Replace placeholders; never paste secrets into commands or logs. IT and EN sections describe the same operation.
+No procedure grants production authorization. Local verification, lab proof
+and real operation are different levels of evidence.
