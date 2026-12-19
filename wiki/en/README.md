@@ -4,6 +4,8 @@
 
 ## Recommended path
 
+**Start here:** [Initial configuration](00-configuration.md).
+
 1. [Preparation and nodes](01-runbook.md) — from controller to private networking.
 2. [Secrets](05-secrets.md) — storage and rotation.
 3. [Backup and recovery](04-recovery.md) — isolated drill before services.

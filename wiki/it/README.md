@@ -4,6 +4,8 @@
 
 ## Percorso consigliato
 
+**Inizia qui:** [Configurazione iniziale](00-configuration.md).
+
 1. [Preparazione e nodi](01-runbook.md) — dal controller alla rete privata.
 2. [Segreti](05-secrets.md) — conservazione e rotazione.
 3. [Backup e recupero](04-recovery.md) — prova isolata prima dei servizi.
