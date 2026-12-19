@@ -5,6 +5,9 @@ Infrastructure as Code per tre VPS Debian 12/13 e futura integrazione Proxmox.
 
 ## Iniziare
 
+Consulta la [Master Wiki bilingue / Bilingual Master Wiki](wiki/README.md)
+per procedure operative e istruzioni per agenti.
+
 1. Leggi la [procedura operativa italiana](docs/operations.md).
 2. Configura gli inventari e verifica le fingerprint dalla console del provider.
 3. Conserva le chiavi private fuori da Git. Vedi [secret](docs/secrets.md).
