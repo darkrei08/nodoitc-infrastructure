@@ -13,6 +13,7 @@ keys/*
 !keys/README.md
 inventory/hosts.local.yml
 inventory/bootstrap.local.yml
+inventory/*.local.yml
 
 # Local validation artifacts
 __pycache__/
@@ -20,3 +21,4 @@ __pycache__/
 .venv/
 .ansible/
 .cache/
+.codegraph/

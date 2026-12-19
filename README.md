@@ -1,47 +1,26 @@
 # NodoITC Infrastructure
 
-Infrastructure as Code per tre VPS Debian 12/13 e futura integrazione Proxmox.
-**Stato: sviluppo, non certificato per produzione.** Nessun VPS è stato modificato.
+Infrastructure as Code per VPS Debian e integrazione del laboratorio Proxmox.
 
-## Iniziare
+## Guida operativa unica / Unified operations guide
 
-Consulta la [Master Wiki bilingue / Bilingual Master Wiki](wiki/README.md)
-per procedure operative e istruzioni per agenti.
+- [Italiano](wiki/it/README.md)
+- [English](wiki/en/README.md)
 
-1. Leggi la [procedura operativa italiana](docs/operations.md).
-2. Configura gli inventari e verifica le fingerprint dalla console del provider.
-3. Conserva le chiavi private fuori da Git. Vedi [secret](docs/secrets.md).
-4. Esegui i controlli in un ambiente Linux isolato, poi valuta un solo canary
-   con autorizzazione esplicita e accesso di recupero.
+## Agenti / Agents
 
-## Componenti
+- [Contratto operativo / Operating contract](AGENTS.md)
+- [Master prompt](agents/MASTER-PROMPT.md)
+- [Percorso progressivo / Learning path](wiki/it/README.md#learning-path) · [English](wiki/en/README.md#learning-path)
 
-- [Nodi e Tailscale](docs/nodes.md)
-- [Docker, ingress e K3s](docs/platform.md)
-- [Backup e recupero](docs/backup-recovery.md)
-- [Agenti e Kestra](docs/ai-operations.md)
-- [Migrazione degli script](docs/legacy-script-migration.md)
-- [Stato, limiti e criteri di rilascio](docs/readiness.md)
+Le due edizioni contengono procedure, comandi, output attesi e riferimenti.
+The two editions contain procedures, commands, expected outputs and references.
 
-## Validazione locale
+## Repository
 
-Su un controller Linux con Python 3.11+:
+- [Playbook](playbooks/) · [Roles](roles/) · [Inventories](inventory/)
+- [Release readiness](docs/readiness.md) · [CI validation](.github/workflows/validate.yml)
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-ci.txt
-bash scripts/verify.sh
-```
-
-Per la verifica completa della CI servono anche ShellCheck e kubectl.
-La CI esegue il bootstrap due volte in container Debian isolati.
-Non eseguire `scripts/integration-bootstrap.sh` su un host reale: crea utenti
-e configurazioni sudo. I controlli non sostituiscono le prove di ripristino.
-
-## Sicurezza
-
-Nessuna modifica ai VPS è automatica. I playbook di provisioning richiedono
-inventari reali, chiavi autorizzate e opt-in specifici. Non pubblicare chiavi,
-password, kubeconfig o token. Ansible Vault protegge i dati a riposo, non i log
-o la memoria durante l'esecuzione.
+Le procedure non autorizzano modifiche ai sistemi in esercizio. Non pubblicare
+chiavi, password, token o kubeconfig. La CI non certifica la produzione.
+Live changes require authorization. Never commit secrets; CI does not certify production.
