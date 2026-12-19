@@ -1,0 +1,8 @@
+---
+- name: Deploy optional Compose platform
+  hosts: docker_hosts
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - platform_compose

@@ -1,26 +1,39 @@
 ---
-- name: Bootstrap access without removing any existing SSH key
+- name: Bootstrap access without removing existing SSH keys
   hosts: vps
   remote_user: root
   gather_facts: false
   serial: 1
   any_errors_fatal: true
   vars:
+    automation_marker_content: |
+      nodoitc-automation:{{ automation_user }}
     public_keys:
       - user: "{{ admin_user }}"
         path: "{{ playbook_dir }}/../keys/admin.pub"
       - user: "{{ automation_user }}"
         path: "{{ playbook_dir }}/../keys/automation.pub"
   pre_tasks:
-    - name: Validate controller public keys before changing anything
+    - name: Validate accounts before changing anything
+      ansible.builtin.import_role:
+        name: node_guard
+        tasks_from: accounts
+    - name: Require explicit acceptance of root-equivalent automation
       ansible.builtin.assert:
         that:
-          - admin_user != automation_user
-          - admin_user != 'root'
-          - automation_user != 'root'
-          - lookup('ansible.builtin.file', item.path).startswith('ssh-ed25519 ')
+          - confirm_automation_root | default(false) | bool
+        fail_msg: "Set confirm_automation_root=true only for a trusted dedicated automation key."
+    - name: Validate controller public keys
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.file', item.path, lstrip=false, rstrip=false) | valid_public_key
+        fail_msg: "Each key must be one unadorned Ed25519 public key."
       loop: "{{ public_keys }}"
-    - name: Ensure Python and sudo are present
+    - name: Require distinct key material
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.file', public_keys[0].path).split()[1] != lookup('ansible.builtin.file', public_keys[1].path).split()[1]
+    - name: Require supported Debian and ensure Python and sudo are present
       ansible.builtin.raw: |
         set -e
         . /etc/os-release
@@ -36,11 +49,107 @@
       changed_when: "'NODOITC_INSTALLED' in bootstrap_result.stdout"
     - name: Gather system facts
       ansible.builtin.setup:
-    - name: Require Debian
+    - name: Require Debian 12 or 13
       ansible.builtin.assert:
         that:
           - ansible_distribution == 'Debian'
           - ansible_distribution_major_version in ['12', '13']
+    - name: Inspect existing accounts
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ item.user }}"
+        fail_key: false
+      loop: "{{ public_keys }}"
+      register: existing_accounts
+    - name: Reject system accounts and unexpected home directories
+      ansible.builtin.assert:
+        that:
+          - >-
+            item.ansible_facts.getent_passwd[item.item.user] is none or
+            ((item.ansible_facts.getent_passwd[item.item.user][1] | int) >= 1000 and
+             (item.ansible_facts.getent_passwd[item.item.user][1] | int) < 65534 and
+             item.ansible_facts.getent_passwd[item.item.user][4] == '/home/' ~ item.item.user)
+      loop: "{{ existing_accounts.results }}"
+    - name: Inspect home and SSH paths without following links
+      ansible.builtin.stat:
+        path: "{{ item }}"
+        follow: false
+      loop:
+        - "/home/{{ admin_user }}"
+        - "/home/{{ admin_user }}/.ssh"
+        - "/home/{{ admin_user }}/.ssh/authorized_keys"
+        - "/home/{{ automation_user }}"
+        - "/home/{{ automation_user }}/.ssh"
+        - "/home/{{ automation_user }}/.ssh/authorized_keys"
+      register: ssh_paths
+    - name: Refuse symlinked account paths
+      ansible.builtin.assert:
+        that:
+          - not (item.stat.islnk | default(false))
+      loop: "{{ ssh_paths.results }}"
+    - name: Inspect managed automation marker
+      ansible.builtin.stat:
+        path: /etc/nodoitc-automation.managed
+        follow: false
+        checksum_algorithm: sha256
+      register: automation_marker
+    - name: Inspect existing automation sudoers
+      ansible.builtin.stat:
+        path: /etc/sudoers.d/90-nodoitc-automation
+        follow: false
+      register: automation_sudoers
+    - name: Inspect existing automation password state
+      ansible.builtin.getent:
+        database: shadow
+        key: "{{ automation_user }}"
+        fail_key: false
+      when: existing_accounts.results[1].ansible_facts.getent_passwd[automation_user] is not none
+      register: automation_shadow
+      no_log: true
+    - name: Refuse adoption of unmarked or password-enabled automation accounts
+      ansible.builtin.assert:
+        that:
+          - >-
+            (existing_accounts.results[1].ansible_facts.getent_passwd[automation_user] is not none)
+            | safe_automation_adoption(
+                (automation_marker.stat.isreg | default(false)) and
+                (automation_marker.stat.uid | default(-1) == 0) and
+                (automation_marker.stat.mode | default('') == '0400') and
+                (automation_marker.stat.checksum | default('') == (automation_marker_content | hash('sha256'))),
+                (automation_shadow.ansible_facts.getent_shadow[automation_user][0] | default('') is match('^[!*]'))
+                if existing_accounts.results[1].ansible_facts.getent_passwd[automation_user] is not none else false)
+          - >-
+            not automation_sudoers.stat.exists or
+            ((automation_marker.stat.isreg | default(false)) and
+             (automation_marker.stat.uid | default(-1) == 0) and
+             (automation_marker.stat.mode | default('') == '0400') and
+             (automation_marker.stat.checksum | default('') == (automation_marker_content | hash('sha256'))))
+        fail_msg: "Existing automation account or sudoers is not safely managed; inspect from the console."
+      no_log: true
+    - name: Inspect automation authorized keys
+      ansible.builtin.stat:
+        path: "/home/{{ automation_user }}/.ssh/authorized_keys"
+        follow: false
+      register: automation_keys_stat
+    - name: Reject symbolic links for automation authorized keys
+      ansible.builtin.assert:
+        that:
+          - not automation_keys_stat.stat.islnk | default(false)
+    - name: Read existing automation authorized keys
+      ansible.builtin.slurp:
+        src: "/home/{{ automation_user }}/.ssh/authorized_keys"
+      register: automation_keys_content
+      when: automation_keys_stat.stat.exists
+      no_log: true
+    - name: Refuse to elevate an account with unrelated SSH keys
+      ansible.builtin.assert:
+        that:
+          - >-
+            (automation_keys_content.content | b64decode).splitlines()
+            | reject('equalto', '') | list
+            | difference([lookup('ansible.builtin.file', public_keys[1].path) | trim]) | length == 0
+      when: automation_keys_stat.stat.exists
+      no_log: true
   tasks:
     - name: Create the human administrator (preserve existing groups and password)
       ansible.builtin.user:
@@ -52,6 +161,7 @@
     - name: Create dedicated automation account
       ansible.builtin.user:
         name: "{{ automation_user }}"
+        password_lock: true
         shell: /bin/bash
         create_home: true
     - name: Create SSH directories
@@ -69,7 +179,7 @@
         owner: "{{ item.user }}"
         mode: '0600'
       loop: "{{ public_keys }}"
-    - name: Permit automation account to elevate (root-equivalent, protect its key)
+    - name: Permit explicitly approved root-equivalent automation
       ansible.builtin.copy:
         dest: /etc/sudoers.d/90-nodoitc-automation
         content: "{{ automation_user }} ALL=(ALL:ALL) NOPASSWD: ALL\n"
@@ -77,3 +187,11 @@
         group: root
         mode: '0440'
         validate: /usr/sbin/visudo -cf %s
+
+    - name: Mark managed automation account after successful sudoers validation
+      ansible.builtin.copy:
+        dest: /etc/nodoitc-automation.managed
+        content: "{{ automation_marker_content }}"
+        owner: root
+        group: root
+        mode: '0400'

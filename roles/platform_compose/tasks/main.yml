@@ -1,0 +1,103 @@
+---
+- name: Require explicit deployment approval and immutable images
+  ansible.builtin.assert:
+    that:
+      - platform_compose_confirm | default(false) | bool
+      - platform_traefik_image | default('') is match('^.+@sha256:[0-9a-f]{64}$')
+      - platform_zot_image | default('') is match('^.+@sha256:[0-9a-f]{64}$')
+      - platform_bind_ip | default('') is match('^[0-9]{1,3}(\\.[0-9]{1,3}){3}$')
+    fail_msg: Supply explicit approval, bind IP and digest-pinned images.
+- name: Check externally provisioned TLS and authentication files
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/nodoitc/platform/tls/tls.crt
+    - /etc/nodoitc/platform/tls/tls.key
+    - /etc/nodoitc/platform/tls/ca.crt
+    - /etc/nodoitc/platform/htpasswd
+  register: platform_compose_secret_files
+- name: Require regular secret files
+  ansible.builtin.assert:
+    that: item.stat.isreg | default(false)
+  loop: "{{ platform_compose_secret_files.results }}"
+  no_log: true
+- name: Check platform destination
+  ansible.builtin.stat:
+    path: /opt/nodoitc-platform
+    follow: false
+  register: platform_compose_dir
+- name: Check ownership marker
+  ansible.builtin.stat:
+    path: /opt/nodoitc-platform/.managed
+    follow: false
+    checksum_algorithm: sha256
+  register: platform_compose_marker
+- name: Refuse unmanaged destination
+  ansible.builtin.assert:
+    that:
+      - >-
+        not platform_compose_dir.stat.exists or
+        ((platform_compose_dir.stat.isdir | default(false)) and
+         platform_compose_dir.stat.uid == 0 and
+         platform_compose_dir.stat.mode == '0750' and
+         (platform_compose_marker.stat.isreg | default(false)) and
+         platform_compose_marker.stat.uid == 0 and
+         platform_compose_marker.stat.checksum == ('nodoitc-platform' | hash('sha256')))
+- name: Inspect existing managed tree
+  ansible.builtin.find:
+    paths: /opt/nodoitc-platform
+    recurse: true
+    hidden: true
+    file_type: any
+  register: platform_compose_tree
+  when: platform_compose_dir.stat.exists
+- name: Reject untrusted entries in managed tree
+  ansible.builtin.assert:
+    that:
+      - item.uid == 0
+      - not item.islnk
+      - item.mode is match('^[0-7][0-7][0145][0145]$')
+  loop: "{{ platform_compose_tree.files | default([]) }}"
+- name: Create managed directory
+  ansible.builtin.file:
+    path: /opt/nodoitc-platform
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+- name: Mark managed directory
+  ansible.builtin.copy:
+    content: nodoitc-platform
+    dest: /opt/nodoitc-platform/.managed
+    owner: root
+    group: root
+    mode: '0640'
+- name: Copy platform configuration
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../compose/platform/"
+    dest: /opt/nodoitc-platform/
+    owner: root
+    group: root
+    directory_mode: '0750'
+    mode: '0640'
+- name: Write non-secret Compose variables
+  ansible.builtin.copy:
+    content: |
+      TRAEFIK_IMAGE={{ platform_traefik_image }}
+      ZOT_IMAGE={{ platform_zot_image }}
+      PLATFORM_BIND_IP={{ platform_bind_ip }}
+    dest: /opt/nodoitc-platform/.env
+    mode: '0600'
+- name: Validate Compose configuration
+  ansible.builtin.command: docker compose -f /opt/nodoitc-platform/compose.yml config --quiet
+  args:
+    chdir: /opt/nodoitc-platform
+  changed_when: false
+  when: not ansible_check_mode
+- name: Start approved platform
+  ansible.builtin.command: docker compose -f /opt/nodoitc-platform/compose.yml up -d
+  register: platform_compose_up
+  changed_when: "'Started' in platform_compose_up.stderr or 'Created' in platform_compose_up.stderr or 'Recreated' in platform_compose_up.stderr"
+  args:
+    chdir: /opt/nodoitc-platform
+  when: not ansible_check_mode

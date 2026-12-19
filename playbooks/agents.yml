@@ -1,0 +1,8 @@
+---
+- name: Prepare explicitly selected optional agent hosts
+  hosts: agent_hosts
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - agent_host

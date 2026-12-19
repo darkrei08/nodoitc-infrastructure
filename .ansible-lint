@@ -1,0 +1,6 @@
+---
+exclude_paths:
+  - kestra/
+  - kubernetes/
+  - compose/
+  - .venv/

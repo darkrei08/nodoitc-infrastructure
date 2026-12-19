@@ -1,0 +1,43 @@
+id: recovery-check
+namespace: nodoitc.infrastructure
+description: Read-only diagnostics after an incident; no automatic repair.
+tasks:
+  - id: audit
+    type: io.kestra.plugin.ansible.cli.AnsibleCLI
+    namespaceFiles:
+      enabled: true
+      include:
+        - inventory/**
+        - ansible.cfg
+        - roles/base/**
+        - playbooks/base.yml
+        - playbooks/audit.yml
+        - kestra/operations.yml
+    commands:
+      - ansible-playbook -i inventory/hosts.yml playbooks/audit.yml -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'
+  - id: backup_integrity
+    type: io.kestra.plugin.ansible.cli.AnsibleCLI
+    namespaceFiles:
+      enabled: true
+      include:
+        - inventory/**
+        - ansible.cfg
+        - roles/base/**
+        - playbooks/base.yml
+        - playbooks/audit.yml
+        - kestra/operations.yml
+    commands:
+      - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags backup_check --limit vps -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'
+  - id: health
+    type: io.kestra.plugin.ansible.cli.AnsibleCLI
+    namespaceFiles:
+      enabled: true
+      include:
+        - inventory/**
+        - ansible.cfg
+        - roles/base/**
+        - playbooks/base.yml
+        - playbooks/audit.yml
+        - kestra/operations.yml
+    commands:
+      - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags health --limit vps -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'

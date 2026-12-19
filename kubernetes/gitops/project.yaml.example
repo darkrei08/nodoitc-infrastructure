@@ -1,0 +1,20 @@
+# Replace the repository URL after review; apply manually only with authorization.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workloads
+  namespace: argocd
+spec:
+  sourceRepos:
+    - https://example.invalid/replace-with-approved-repository.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: workloads
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ConfigMap

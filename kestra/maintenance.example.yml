@@ -1,0 +1,126 @@
+id: security-maintenance
+namespace: nodoitc.infrastructure
+description: Sequential updates after explicit operator approval.
+inputs:
+  - id: notify
+    type: BOOL
+    defaults: false
+tasks:
+  - id: approval
+    type: io.kestra.plugin.core.flow.Pause
+    description: Confirm backup readiness and that unattended-upgrades origins are security-only on all three hosts.
+    pauseDuration: PT1H
+    behavior: FAIL
+    onResume:
+      - id: approved
+        type: BOOL
+        required: false
+        description: Explicitly authorize security updates on all three hosts.
+  - id: approved_updates
+    type: io.kestra.plugin.core.flow.If
+    condition: "{{ outputs.approval.onResume.approved ?? false }}"
+    then:
+      - id: verify_backups
+        type: io.kestra.plugin.ansible.cli.AnsibleCLI
+        namespaceFiles:
+          enabled: true
+          include:
+            - inventory/**
+            - kestra/operations.yml
+        commands:
+          - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags backup_check --limit vps -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'
+      - id: update_vps_01
+        type: io.kestra.plugin.ansible.cli.AnsibleCLI
+        namespaceFiles:
+          enabled: true
+          include:
+            - inventory/**
+            - ansible.cfg
+            - roles/base/**
+            - playbooks/base.yml
+            - playbooks/audit.yml
+            - kestra/operations.yml
+        commands:
+          - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags security_update --limit vps-01 -e confirm_security_update=true -e security_origins_reviewed=true -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'
+      - id: health_vps_01
+        type: io.kestra.plugin.ansible.cli.AnsibleCLI
+        namespaceFiles:
+          enabled: true
+          include:
+            - inventory/**
+            - ansible.cfg
+            - roles/base/**
+            - playbooks/base.yml
+            - playbooks/audit.yml
+            - kestra/operations.yml
+        commands:
+          - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags health --limit vps-01 -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'
+      - id: update_vps_02
+        type: io.kestra.plugin.ansible.cli.AnsibleCLI
+        namespaceFiles:
+          enabled: true
+          include:
+            - inventory/**
+            - ansible.cfg
+            - roles/base/**
+            - playbooks/base.yml
+            - playbooks/audit.yml
+            - kestra/operations.yml
+        commands:
+          - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags security_update --limit vps-02 -e confirm_security_update=true -e security_origins_reviewed=true -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'
+      - id: health_vps_02
+        type: io.kestra.plugin.ansible.cli.AnsibleCLI
+        namespaceFiles:
+          enabled: true
+          include:
+            - inventory/**
+            - ansible.cfg
+            - roles/base/**
+            - playbooks/base.yml
+            - playbooks/audit.yml
+            - kestra/operations.yml
+        commands:
+          - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags health --limit vps-02 -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'
+      - id: update_vps_03
+        type: io.kestra.plugin.ansible.cli.AnsibleCLI
+        namespaceFiles:
+          enabled: true
+          include:
+            - inventory/**
+            - ansible.cfg
+            - roles/base/**
+            - playbooks/base.yml
+            - playbooks/audit.yml
+            - kestra/operations.yml
+        commands:
+          - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags security_update --limit vps-03 -e confirm_security_update=true -e security_origins_reviewed=true -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'
+      - id: health_vps_03
+        type: io.kestra.plugin.ansible.cli.AnsibleCLI
+        namespaceFiles:
+          enabled: true
+          include:
+            - inventory/**
+            - ansible.cfg
+            - roles/base/**
+            - playbooks/base.yml
+            - playbooks/audit.yml
+            - kestra/operations.yml
+        commands:
+          - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags health --limit vps-03 -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'
+  - id: notification
+    type: io.kestra.plugin.core.flow.If
+    condition: "{{ inputs.notify and (outputs.approval.onResume.approved ?? false) }}"
+    then:
+      - id: send
+        type: io.kestra.plugin.slack.notifications.SlackIncomingWebhook
+        url: "{{ secret('SLACK_WEBHOOK_URL') }}"
+        messageText: "NodoITC security maintenance completed. Execution: {{ execution.id }}"
+errors:
+  - id: failure_notification
+    type: io.kestra.plugin.core.flow.If
+    condition: "{{ inputs.notify }}"
+    then:
+      - id: send_failure
+        type: io.kestra.plugin.slack.notifications.SlackIncomingWebhook
+        url: "{{ secret('SLACK_WEBHOOK_URL') }}"
+        messageText: "NodoITC security maintenance failed. Inspect execution {{ execution.id }} before retrying."

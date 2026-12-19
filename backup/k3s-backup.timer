@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily encrypted K3s SQLite backup
+[Timer]
+OnCalendar=daily
+Persistent=true
+[Install]
+WantedBy=timers.target

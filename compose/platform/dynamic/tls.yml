@@ -1,0 +1,21 @@
+tls:
+  certificates:
+    - certFile: /etc/platform/tls/tls.crt
+      keyFile: /etc/platform/tls/tls.key
+http:
+  routers:
+    registry:
+      rule: PathPrefix(`/v2/`)
+      entryPoints: [websecure]
+      tls: {}
+      service: registry
+  services:
+    registry:
+      loadBalancer:
+        servers:
+          - url: https://zot:5000
+        serversTransport: registry-tls
+  serversTransports:
+    registry-tls:
+      serverName: zot
+      rootCAs: [/etc/platform/tls/ca.crt]

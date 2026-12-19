@@ -12,28 +12,28 @@
 
 - name: Read the Tailscale IPv4 address
   ansible.builtin.command: tailscale ip -4
-  register: k3s_tail_ip
+  register: k3s_single_tail_ip
   changed_when: false
   check_mode: false
 
 - name: Check whether K3s already exists
   ansible.builtin.stat:
     path: /usr/local/bin/k3s
-  register: k3s_binary
+  register: k3s_single_binary
 
 - name: Check for an existing K3s config
   ansible.builtin.stat:
     path: /etc/rancher/k3s/config.yaml
-  register: k3s_existing_config
+  register: k3s_single_existing_config
 
 - name: Refuse to overwrite preexisting configuration on a new installation
   ansible.builtin.assert:
     that:
-      - k3s_binary.stat.exists or not k3s_existing_config.stat.exists
+      - k3s_single_binary.stat.exists or not k3s_single_existing_config.stat.exists
     fail_msg: "Existing config detected. Inspect it manually before retrying."
 
 - name: Install new standalone instance
-  when: not k3s_binary.stat.exists
+  when: not k3s_single_binary.stat.exists
   block:
     - name: Ensure K3s configuration directory
       ansible.builtin.file:
@@ -52,21 +52,22 @@
         mode: '0700'
     - name: Install exact selected binary release
       ansible.builtin.command: /usr/local/sbin/nodoitc-install-k3s
+      changed_when: true
       environment:
         INSTALL_K3S_VERSION: "{{ k3s_version }}"
         INSTALL_K3S_EXEC: server
 
 - name: Do not silently adopt or upgrade preexisting K3s
-  when: k3s_binary.stat.exists
+  when: k3s_single_binary.stat.exists
   ansible.builtin.debug:
     msg: "K3s already exists; installation/configuration/upgrade skipped. Verify manually."
 
 - name: Wait for the Kubernetes API and local node
   ansible.builtin.command: /usr/local/bin/k3s kubectl get nodes
-  register: k3s_check
+  register: k3s_single_check
   retries: 20
   delay: 5
-  until: k3s_check.rc == 0
+  until: k3s_single_check.rc == 0
   changed_when: false
   when: not ansible_check_mode
 
@@ -75,4 +76,4 @@
   changed_when: false
   when:
     - not ansible_check_mode
-    - not k3s_binary.stat.exists
+    - not k3s_single_binary.stat.exists

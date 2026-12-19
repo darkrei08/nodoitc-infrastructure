@@ -1,0 +1,6 @@
+---
+- name: Validate relay port
+  ansible.builtin.assert:
+    that:
+      - relay_port | valid_relay_port
+    fail_msg: "relay_port must be an integer between 1024 and 65535."

@@ -1,0 +1,55 @@
+---
+- name: Require explicit approval and supported Debian
+  ansible.builtin.assert:
+    that:
+      - restic_backup_confirm | default(false) | bool
+      - ansible_distribution == 'Debian'
+      - ansible_distribution_release in ['bookworm', 'trixie']
+- name: Check external configuration directory
+  ansible.builtin.stat:
+    path: /etc/nodoitc/restic
+    follow: false
+  register: restic_backup_config
+- name: Require private externally provisioned configuration
+  ansible.builtin.assert:
+    that:
+      - restic_backup_config.stat.isdir | default(false)
+      - restic_backup_config.stat.uid | default(-1) == 0
+      - restic_backup_config.stat.mode | default('') == '0700'
+- name: Check required configuration files
+  ansible.builtin.stat:
+    path: "/etc/nodoitc/restic/{{ item }}"
+    follow: false
+  loop: [repository, password, paths]
+  register: restic_backup_files
+  no_log: true
+- name: Require private root-owned regular files
+  ansible.builtin.assert:
+    that:
+      - item.stat.isreg | default(false)
+      - item.stat.uid | default(-1) == 0
+      - item.stat.mode | default('') in ['0400', '0600']
+  loop: "{{ restic_backup_files.results }}"
+  no_log: true
+- name: Install backup tools
+  ansible.builtin.apt:
+    name: [restic, rclone]
+    state: present
+    update_cache: true
+- name: Install backup script
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../backup/restic-backup.sh"
+    dest: /usr/local/sbin/nodoitc-restic-backup
+    mode: '0700'
+- name: Install service and timer
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../backup/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: '0644'
+  loop: [nodoitc-restic.service, nodoitc-restic.timer]
+- name: Enable approved timer
+  ansible.builtin.systemd:
+    name: nodoitc-restic.timer
+    daemon_reload: true
+    enabled: true
+    state: started

@@ -1,0 +1,88 @@
+---
+- name: Require explicit fresh Argo CD installation approval
+  ansible.builtin.assert:
+    that:
+      - argocd_install_confirm | default(false) | bool
+      - argocd_kubeconfig | default('') == '/etc/rancher/k3s/k3s.yaml'
+    fail_msg: Confirm installation and explicitly select the local K3s kubeconfig.
+- name: Check existing Argo CD namespace
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/k3s
+      - kubectl
+      - --kubeconfig
+      - "{{ argocd_kubeconfig }}"
+      - get
+      - namespace
+      - argocd
+      - --ignore-not-found
+      - -o
+      - name
+  register: argocd_namespace
+  changed_when: false
+  check_mode: false
+- name: Check existing Argo CD CRDs
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/k3s
+      - kubectl
+      - --kubeconfig
+      - "{{ argocd_kubeconfig }}"
+      - get
+      - crd
+      - applications.argoproj.io
+      - appprojects.argoproj.io
+      - applicationsets.argoproj.io
+      - --ignore-not-found
+      - -o
+      - name
+  register: argocd_crd
+  changed_when: false
+  check_mode: false
+- name: Refuse to adopt or upgrade existing Argo CD
+  ansible.builtin.assert:
+    that:
+      - argocd_namespace.stdout | trim | length == 0
+      - argocd_crd.stdout | trim | length == 0
+    fail_msg: Existing Argo CD resources require manual review; no upgrade is performed.
+- name: Install pinned community Argo Helm chart
+  when: not ansible_check_mode
+  block:
+    - name: Allocate temporary values file
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .yaml
+      register: argocd_values_file
+    - name: Copy reviewed values
+      ansible.builtin.copy:
+        src: "{{ role_path }}/../../kubernetes/gitops/argocd-values.yaml"
+        dest: "{{ argocd_values_file.path }}"
+        mode: '0600'
+    - name: Install Argo CD without upgrading existing releases
+      ansible.builtin.command:
+        argv:
+          - helm
+          - install
+          - argocd
+          - argo-cd
+          - --repo
+          - https://argoproj.github.io/argo-helm
+          - --version
+          - 10.20.4
+          - --namespace
+          - argocd
+          - --create-namespace
+          - --kubeconfig
+          - "{{ argocd_kubeconfig }}"
+          - --values
+          - "{{ argocd_values_file.path }}"
+          - --wait
+          - --timeout
+          - 10m
+      changed_when: true
+  always:
+    - name: Remove temporary values file
+      ansible.builtin.file:
+        path: "{{ argocd_values_file.path }}"
+        state: absent
+      when: argocd_values_file is defined and argocd_values_file.path is defined

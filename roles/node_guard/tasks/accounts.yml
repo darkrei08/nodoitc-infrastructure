@@ -1,0 +1,6 @@
+---
+- name: Validate node account configuration
+  ansible.builtin.assert:
+    that:
+      - admin_user | valid_accounts(automation_user)
+    fail_msg: "Use distinct, non-root Linux account names."

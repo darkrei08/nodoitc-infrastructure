@@ -1,0 +1,16 @@
+# Template only: review paths, provider access and credentials before installing.
+[Unit]
+Description=One-shot read-only repository review
+
+[Service]
+Type=oneshot
+User=nodoitc-agent
+Group=nodoitc-agent
+WorkingDirectory=/srv/nodoitc-review
+Environment=CODEX_HOME=/var/lib/nodoitc-agent/codex
+ExecStart=/usr/local/bin/codex -a never exec --sandbox read-only --ephemeral "Review this repository for correctness issues. Report findings without modifying files."
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/nodoitc-agent

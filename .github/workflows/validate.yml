@@ -1,0 +1,64 @@
+name: Validate infrastructure
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install validation tools
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -r requirements-ci.txt
+      - name: Validate
+        run: |
+          source .venv/bin/activate
+          bash scripts/verify.sh
+          shellcheck scripts/*.sh backup/*.sh
+          kubectl kustomize kubernetes/clusters/standalone >/dev/null
+      - name: Scan repository for secrets
+        run: |
+          docker run --rm --network none -v "$PWD:/repo:ro" -w /repo \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb \
+            dir /repo --redact --no-banner
+  debian-syntax:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        debian: ['12', '13']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check playbooks in Debian
+        env:
+          DEBIAN_VERSION: ${{ matrix.debian }}
+        run: |
+          docker run --rm -v "$PWD:/src:ro" "debian:$DEBIAN_VERSION" bash -ec '
+            apt-get update -qq
+            apt-get install -y -qq python3 python3-venv ca-certificates git >/dev/null
+            python3 -m venv /tmp/venv
+            /tmp/venv/bin/pip install "ansible-core>=2.19,<2.20" >/dev/null
+            cd /src
+            export ANSIBLE_CONFIG=/src/ansible.cfg
+            for p in playbooks/*.yml; do /tmp/venv/bin/ansible-playbook -i inventory/bootstrap.yml "$p" --syntax-check; done
+          '
+      - name: Exercise bootstrap twice in disposable Debian
+        env:
+          DEBIAN_VERSION: ${{ matrix.debian }}
+        run: |
+          docker run --rm -v "$PWD:/src:ro" "debian:$DEBIAN_VERSION" bash -ec '
+            apt-get update -qq
+            apt-get install -y -qq python3 python3-venv ca-certificates git openssh-client sudo >/dev/null
+            python3 -m venv /tmp/venv
+            /tmp/venv/bin/pip install "ansible-core>=2.19,<2.20" >/dev/null
+            cp -a /src /tmp/infra
+            cd /tmp/infra
+            export PATH=/tmp/venv/bin:$PATH ANSIBLE_CONFIG=/tmp/infra/ansible.cfg
+            bash scripts/integration-bootstrap.sh
+          '

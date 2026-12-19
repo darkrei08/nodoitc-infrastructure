@@ -1,0 +1,59 @@
+---
+# Used by the optional Kestra flows; never run untagged on production.
+- name: Optional operational checks and approved maintenance
+  hosts: vps
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  gather_facts: true
+  tasks:
+    - name: Require supported Debian
+      ansible.builtin.assert:
+        that:
+          - ansible_distribution == 'Debian'
+          - ansible_distribution_major_version in ['12', '13']
+      tags: [always]
+
+    - name: Check system health
+      ansible.builtin.command: systemctl is-system-running # noqa: command-instead-of-module
+      changed_when: false
+      tags: [health]
+
+    - name: Verify configured Restic repository integrity
+      ansible.builtin.shell: |
+        set -eu
+        cfg=/etc/nodoitc/restic
+        export RESTIC_REPOSITORY_FILE="$cfg/repository" RESTIC_PASSWORD_FILE="$cfg/password"
+        if grep -q '^rclone:' "$cfg/repository"; then
+          export RCLONE_CONFIG="$cfg/rclone.conf"
+          RCLONE_CONFIG_PASS=$(cat "$cfg/rclone-password")
+          export RCLONE_CONFIG_PASS
+        fi
+        restic check
+      args:
+        executable: /bin/bash
+      changed_when: false
+      no_log: true
+      tags: [backup_check]
+
+    - name: Require security origin review and update authorization
+      ansible.builtin.assert:
+        that:
+          - confirm_security_update | default(false) | bool
+          - security_origins_reviewed | default(false) | bool
+      tags: [security_update]
+
+    - name: Apply configured unattended upgrades
+      ansible.builtin.command: unattended-upgrade
+      changed_when: true
+      tags: [security_update]
+
+    - name: Require reboot authorization
+      ansible.builtin.assert:
+        that: confirm_reboot | default(false) | bool
+      tags: [reboot]
+
+    - name: Reboot and wait for the host to return
+      ansible.builtin.reboot:
+        reboot_timeout: 900
+      tags: [reboot]

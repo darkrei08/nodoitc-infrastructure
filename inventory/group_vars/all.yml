@@ -1,3 +1,6 @@
+# Root-equivalent automation requires explicit approval at bootstrap.
+confirm_automation_root: false
+confirm_relay_config: false
 admin_user: holo
 automation_user: ansible
 timezone: Europe/Rome

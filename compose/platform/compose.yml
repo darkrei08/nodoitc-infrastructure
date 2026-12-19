@@ -1,0 +1,25 @@
+services:
+  traefik:
+    image: ${TRAEFIK_IMAGE:?Set a digest-pinned image}
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    command:
+      - --api.dashboard=false
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --entrypoints.websecure.address=:8443
+    ports:
+      - "${PLATFORM_BIND_IP:?Set an explicit bind IP}:443:8443"
+    volumes:
+      - ./dynamic:/etc/traefik/dynamic:ro
+      - /etc/nodoitc/platform/tls:/etc/platform/tls:ro
+  zot:
+    image: ${ZOT_IMAGE:?Set a digest-pinned image}
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./zot.json:/etc/zot/config.json:ro
+      - /etc/nodoitc/platform/tls:/etc/platform/tls:ro
+      - /etc/nodoitc/platform/htpasswd:/etc/zot/htpasswd:ro
+      - zot-data:/var/lib/registry
+volumes:
+  zot-data:

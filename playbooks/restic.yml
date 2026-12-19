@@ -1,0 +1,8 @@
+---
+- name: Enable optional encrypted Restic backups
+  hosts: backup_hosts
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  roles:
+    - restic_backup

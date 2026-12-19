@@ -11,10 +11,15 @@ S6: "Implement, test, document and commit every component."
 S7: "Distinguish implemented, tested and production-verified functionality."
 
 ## Tasks
-- T1 S1-S4: inline; pending — import and harden baseline.
-- T2 S2-S5: inline; pending — configuration, secrets and operational guides.
-- T3 S1-S7: inline; pending — optional components and quality gates.
-- T4 S1-S7: inline; pending — verify and publish.
+- T1 S1-S4: delegated; implemented — node guards and bootstrap; unit checks pass.
+- T2 S2-S5: delegated; implemented — operational and secret guides.
+- T3 S1-S7: delegated; partial — optional platform, backup, GitOps and operations examples; runtime validation pending.
+- T4 S1-S7: inline; partial — quality gates and publication; native review escalated, production verification pending.
 
 ## Log
 L1: User requested complete private infrastructure repository, from initial phases through production; original specification in supplied attachment.
+L2: "costruisci direttaemne il repo github dalle fase inziiali sino alal conucluide compelta e produttiva"
+L3: "fai tutto tu"
+L4: "si" — user authorized GitHub CLI session and an available alternative delegation model. No VPS access authorized.
+L5: Private repository created. Independent review identified existing-account privilege risks; guards were added. Production deployment remains unverified.
+L6: Native review identified secret logging, Compose ownership, audit output and APT refresh issues. Corrections passed original criteria but validation escalated a new IPv6 bind compatibility regression. No production deployment authorized.

@@ -8,14 +8,17 @@
       ansible.builtin.command: ss -lntup
       register: listeners
       changed_when: false
+      check_mode: false
     - name: Read filesystem usage
       ansible.builtin.command: df -hT
       register: filesystems
       changed_when: false
+      check_mode: false
     - name: Read running services
-      ansible.builtin.command: systemctl list-units --type=service --state=running --no-pager
+      ansible.builtin.command: systemctl list-units --type=service --state=running --no-pager  # noqa: command-instead-of-module
       register: services
       changed_when: false
+      check_mode: false
     - name: Display audit
       ansible.builtin.debug:
         msg:

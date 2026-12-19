@@ -1,0 +1,15 @@
+# ClusterIP only. Configure SSO separately before disabling local admin.
+server:
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: false
+configs:
+  cm:
+    admin.enabled: "false"
+  params:
+    server.insecure: "false"
+  rbac:
+    policy.default: role:readonly
+dex:
+  enabled: false

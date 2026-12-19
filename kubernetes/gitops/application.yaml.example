@@ -1,0 +1,15 @@
+# Replace repository and revision after review. Manual sync only.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: workloads
+  namespace: argocd
+spec:
+  project: workloads
+  source:
+    repoURL: https://example.invalid/replace-with-approved-repository.git
+    targetRevision: REPLACE_WITH_REVIEWED_COMMIT
+    path: apps/workloads
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: workloads

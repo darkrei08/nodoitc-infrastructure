@@ -1,0 +1,7 @@
+[Unit]
+Description=Encrypted K3s SQLite backup
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/nodoitc/k3s-backup.env
+ExecStart=/usr/bin/bash /opt/nodoitc-backup/k3s-sqlite.sh
+UMask=0077

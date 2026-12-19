@@ -1,0 +1,14 @@
+# Manual, read-only validation. Publish only after reviewing namespace files.
+id: validate-ansible
+namespace: nodoitc.infrastructure
+description: Validate the bundled audit playbook syntax without connecting to hosts.
+tasks:
+  - id: validate
+    type: io.kestra.plugin.ansible.cli.AnsibleCLI
+    namespaceFiles:
+      enabled: true
+      include:
+        - inventory/**
+        - playbooks/audit.yml
+    commands:
+      - ansible-playbook -i inventory/hosts.yml playbooks/audit.yml --syntax-check

@@ -16,12 +16,20 @@
     url: "https://pkgs.tailscale.com/stable/debian/{{ ansible_distribution_release }}.tailscale-keyring.list"
     dest: /etc/apt/sources.list.d/tailscale.list
     mode: '0644'
+  register: tailscale_repository_list
+
+- name: Refresh package index after repository changes  # noqa: no-handler
+  ansible.builtin.apt:
+    update_cache: true
+  # Refresh immediately, before the package installation below.
+  when: tailscale_repository_list.changed
 
 - name: Install Tailscale
   ansible.builtin.apt:
     name: tailscale
     state: present
     update_cache: true
+    cache_valid_time: 3600
 
 - name: Enable the host-native Tailscale daemon
   ansible.builtin.systemd:

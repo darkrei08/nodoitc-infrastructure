@@ -1,0 +1,4 @@
+---
+agent_host_confirm_setup: false
+agent_host_user: nodoitc-agent
+agent_host_root: /var/lib/nodoitc-agent

@@ -1,0 +1,58 @@
+---
+- name: Require approval and explicit encrypted backup settings
+  ansible.builtin.assert:
+    that:
+      - platform_backup_confirm | default(false) | bool
+      - platform_backup_dir | default('') is match('^/[a-zA-Z0-9_/-]+$')
+      - platform_age_recipient | default('') is match('^age1[0-9a-z]+$')
+- name: Require supported Debian for backup dependencies
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution == 'Debian'
+      - ansible_distribution_release in ['bookworm', 'trixie']
+- name: Install SQLite backup and encryption tools
+  ansible.builtin.apt:
+    name: [sqlite3, age]
+    state: present
+    update_cache: true
+- name: Check backup destination exists
+  ansible.builtin.stat:
+    path: "{{ platform_backup_dir }}"
+  register: platform_backup_destination
+- name: Require existing backup destination
+  ansible.builtin.assert:
+    that: platform_backup_destination.stat.isdir | default(false)
+- name: Install backup script directory
+  ansible.builtin.file:
+    path: /opt/nodoitc-backup
+    state: directory
+    mode: '0700'
+- name: Copy backup script
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../backup/k3s-sqlite.sh"
+    dest: /opt/nodoitc-backup/k3s-sqlite.sh
+    mode: '0700'
+- name: Create configuration directory
+  ansible.builtin.file:
+    path: /etc/nodoitc
+    state: directory
+    mode: '0700'
+- name: Write backup settings
+  ansible.builtin.copy:
+    content: |
+      BACKUP_DIR={{ platform_backup_dir }}
+      AGE_RECIPIENT={{ platform_age_recipient }}
+    dest: /etc/nodoitc/k3s-backup.env
+    mode: '0600'
+- name: Install systemd units
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../backup/{{ item }}"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: '0644'
+  loop: [k3s-backup.service, k3s-backup.timer]
+- name: Enable approved backup timer
+  ansible.builtin.systemd:
+    name: k3s-backup.timer
+    daemon_reload: true
+    enabled: true
+    state: started

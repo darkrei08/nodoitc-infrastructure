@@ -1,0 +1,43 @@
+id: controlled-reboot
+namespace: nodoitc.infrastructure
+description: Manually approve reboot of vps-01 only; verify health afterward.
+tasks:
+  - id: approval
+    type: io.kestra.plugin.core.flow.Pause
+    description: Confirm downtime, backup and authorization for reboot of vps-01.
+    pauseDuration: PT1H
+    behavior: FAIL
+    onResume:
+      - id: approved
+        type: BOOL
+        required: false
+  - id: approved_reboot
+    type: io.kestra.plugin.core.flow.If
+    condition: "{{ outputs.approval.onResume.approved ?? false }}"
+    then:
+      - id: reboot
+        type: io.kestra.plugin.ansible.cli.AnsibleCLI
+        namespaceFiles:
+          enabled: true
+          include:
+            - inventory/**
+            - ansible.cfg
+            - roles/base/**
+            - playbooks/base.yml
+            - playbooks/audit.yml
+            - kestra/operations.yml
+        commands:
+          - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags reboot --limit vps-01 -e confirm_reboot=true -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'
+      - id: health
+        type: io.kestra.plugin.ansible.cli.AnsibleCLI
+        namespaceFiles:
+          enabled: true
+          include:
+            - inventory/**
+            - ansible.cfg
+            - roles/base/**
+            - playbooks/base.yml
+            - playbooks/audit.yml
+            - kestra/operations.yml
+        commands:
+          - ansible-playbook -i inventory/hosts.yml kestra/operations.yml --tags health --limit vps-01 -u ansible --private-key /run/secrets/nodoitc_ssh_key --ssh-common-args '-o UserKnownHostsFile=/run/secrets/nodoitc_known_hosts -o StrictHostKeyChecking=yes'

@@ -1,0 +1,6 @@
+[Unit]
+Description=Encrypted Restic backup
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nodoitc-restic-backup
+UMask=0077

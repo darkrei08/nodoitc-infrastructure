@@ -1,0 +1,13 @@
+---
+# Operator-maintained inventory; examples are not installed capabilities.
+schema_version: 1
+workers:
+  - name: example-reviewer
+    provider: codex
+    enabled: false
+    capabilities:
+      - read_only_review
+    allowed_repositories: []
+    network_access: provider_endpoints_only
+    approval_required: true
+    verification: not_tested
