@@ -1,6 +1,6 @@
 # Phase 6 — Distributed AI and orchestration
 
-[Index](README.md) · [Back: platform](06-platform.md) · [Italiano](../it/07-distributed-ai.md) · [Next: release](08-release.md)
+[Index](README.md) · [Back: platform](06-platform.md) · [Next: release](20-release.md)
 
 **Status:** design and optional preparation; Herdr, Pi, CLIProxyAPI and
 multi-host operation are not installed or verified by this repository.
@@ -45,4 +45,4 @@ preparation and [AGENTS.md](../../AGENTS.md) for the repository contract.
 
 **Gate:** an ADR covering topology, credentials, isolation, repository/session
 ownership, measurements and failure/recovery tests; #5 also requires #2
-and #3. No hypothetical live deployment. [Continue to release](08-release.md).
+and #3. No hypothetical live deployment. [Continue to release](20-release.md).

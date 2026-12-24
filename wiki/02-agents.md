@@ -1,3 +1,3 @@
-# Pagina spostata / Page moved
+# Agent contract
 
-[Italiano](it/README.md#chapter-02) · [English](en/README.md#chapter-02)
+This topic is maintained in the [English guide](en/02-agents.md).

@@ -2,7 +2,7 @@
 
 This repository is an IaC foundation and is **not certified for production**. No real VPS was modified during the documentation work. Documentation, syntax checks and CI are not runtime evidence.
 
-Acceptance path: [English release chapter](../wiki/en/README.md#chapter-20), [repository audit](repository-audit.md), and [live issues](https://github.com/darkrei08/nodoitc-infrastructure/issues).
+Acceptance path: [English release chapter](../wiki/en/20-release.md), [repository audit](repository-audit.md), and [live issues](https://github.com/darkrei08/nodoitc-infrastructure/issues).
 
 | Area | Current evidence | Still required |
 |---|---|---|
@@ -16,8 +16,8 @@ Acceptance path: [English release chapter](../wiki/en/README.md#chapter-20), [re
 | Kestra | Example workflows | Isolated execution and credential handling |
 | Agents | Account preparation and capability example | Herdr/Pi/CLIProxyAPI compatibility and multi-host tests |
 | Proxmox and TrueNAS | Operational guidance | Inventory, permissions and storage/recovery tests |
-| GitOps for Compose | Doco-CD and Komodo are optional candidates | Select one, pin versions, prove rollback and secret handling |
-| CI runners | GitHub-hosted runner image reference | Do not use runner-images as a production self-hosted image without an explicit build and patch process |
+| GitOps for Compose | Doco-CD and Komodo are optional, not installed candidates | Select one owner per stack; verify orphan/deletion settings, secret persistence, version pins, isolated restore and rollback |
+| CI runners | `.github/workflows/validate.yml` uses GitHub-hosted `ubuntu-24.04` for validation; no deployment job is defined here | `runner-images` documents hosted VM image contents, not a ready self-hosted runner; any self-hosting needs its own threat model, isolation and patch process |
 
 Before release, prove idempotency, backup and isolated restore, emergency access, monitoring and explicit approval for each node. A green CI run does not certify any VPS.
 

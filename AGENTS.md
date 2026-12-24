@@ -54,4 +54,4 @@ Maintain reproducible, secure Infrastructure as Code for Debian 12/13 VPS and fu
 
 - Run `scripts/integration-bootstrap.sh` only as root inside a freshly created disposable Debian container, never on a workstation or existing VPS. Run two passes and retain the recap.
 - Add a negative/recovery test for each material guard change.
-- Update the English guide with prerequisites, location, command, expected evidence, stop/rollback and next step. Keep Italian pages only as compatibility translations; English is canonical.
+- Update the English guide with prerequisites, location, command, expected evidence, stop/rollback and next step. Keep the English wiki as the only maintained language edition.
