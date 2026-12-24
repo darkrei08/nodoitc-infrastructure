@@ -1,47 +1,44 @@
 # NodoITC Infrastructure
 
-Infrastructure as Code per tre VPS Debian 12/13 e futura integrazione Proxmox.
-**Stato: sviluppo, non certificato per produzione.** Nessun VPS è stato modificato.
+Secure Infrastructure as Code for Debian 12/13 VPS with optional Proxmox/TrueNAS, Tailscale, Docker, registry, backup and agent integration.
 
-## Iniziare
+**Status: development; not production-certified.** No document or green CI run proves that a real VPS, restore, HA cluster or service deployment works.
 
-Consulta la [Master Wiki bilingue / Bilingual Master Wiki](wiki/README.md)
-per procedure operative e istruzioni per agenti.
+## Start here
 
-1. Leggi la [procedura operativa italiana](docs/operations.md).
-2. Configura gli inventari e verifica le fingerprint dalla console del provider.
-3. Conserva le chiavi private fuori da Git. Vedi [secret](docs/secrets.md).
-4. Esegui i controlli in un ambiente Linux isolato, poi valuta un solo canary
-   con autorizzazione esplicita e accesso di recupero.
+- [English master wiki](wiki/en/README.md#learning-path)
+- [Repository contract](AGENTS.md)
+- [Master prompt](agents/MASTER-PROMPT.md)
+- [Release readiness](docs/readiness.md)
+- [Live production issues](https://github.com/darkrei08/nodoitc-infrastructure/issues)
 
-## Componenti
+The guide is progressive: controller → identities and secrets → one canary → private network → isolated restore → optional services → agent design → release acceptance. Do not run every playbook in sequence.
 
-- [Nodi e Tailscale](docs/nodes.md)
-- [Docker, ingress e K3s](docs/platform.md)
-- [Backup e recupero](docs/backup-recovery.md)
-- [Agenti e Kestra](docs/ai-operations.md)
-- [Migrazione degli script](docs/legacy-script-migration.md)
-- [Stato, limiti e criteri di rilascio](docs/readiness.md)
+## Repository layout
 
-## Validazione locale
+| Path | Purpose |
+|---|---|
+| `inventory/`, `keys/`, `policies/` | Example inventories, public-key inputs and network policy examples |
+| `playbooks/`, `roles/` | Debian provisioning and guarded roles |
+| `compose/`, `kubernetes/` | Optional container and standalone K3s resources |
+| `backup/`, `kestra/`, `agents/` | Backup, workflow and agent examples |
+| `docs/`, `wiki/` | Technical reference and progressive operations guide |
+| `tests/`, `scripts/`, `.github/workflows/` | Local and CI validation |
 
-Su un controller Linux con Python 3.11+:
+## Validation
+
+From an isolated Linux controller:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements-ci.txt
+python -m pip install -r requirements-ci.txt
+python -m unittest discover -s tests -v
 bash scripts/verify.sh
 ```
 
-Per la verifica completa della CI servono anche ShellCheck e kubectl.
-La CI esegue il bootstrap due volte in container Debian isolati.
-Non eseguire `scripts/integration-bootstrap.sh` su un host reale: crea utenti
-e configurazioni sudo. I controlli non sostituiscono le prove di ripristino.
+Do not run `scripts/integration-bootstrap.sh` on a workstation or an existing VPS: it creates users and sudoers.
 
-## Sicurezza
+## Security
 
-Nessuna modifica ai VPS è automatica. I playbook di provisioning richiedono
-inventari reali, chiavi autorizzate e opt-in specifici. Non pubblicare chiavi,
-password, kubeconfig o token. Ansible Vault protegge i dati a riposo, non i log
-o la memoria durante l'esecuzione.
+Remote work requires explicit target, operation, credential/session, window and rollback. Never commit secrets, private keys, real inventories or kubeconfigs. Development targets `dev`; `main` is the stable release line.

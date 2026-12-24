@@ -1,51 +1,18 @@
-# Kestra: orchestrazione opzionale
+# Optional Kestra orchestration
 
-I file `kestra/*.example.yml` sono modelli da importare manualmente. Non hanno
-trigger e non sono distribuiti automaticamente. `operations.yml` è il playbook
-di supporto, non un flow: eseguirlo sempre con `--tags` esplicito. Non eseguirlo
-senza tag: contiene attività di aggiornamento e riavvio protette da conferma.
+Files under `kestra/*.example.yml` are manually imported templates. They have no triggers and are not distributed automatically. `operations.yml` is a supporting playbook, not a flow; always run it with explicit `--tags`. Never run it without tags because it contains protected update and reboot tasks.
 
-## Preparazione
+## Preparation
 
-Installare e verificare in un ambiente isolato il plugin Ansible e, solo per le
-notifiche, il plugin Slack. Fissare versioni approvate di Kestra, plugin e immagine
-del runner. Pubblicare nel namespace `nodoitc.infrastructure` i file della stessa
-revisione: `inventory/`, `playbooks/`, `roles/base/`, `ansible.cfg` e
-`kestra/operations.yml`. Verificare che il runner isolato abbia accesso SSH solo
-ai nodi autorizzati, con chiave dedicata montata in sola lettura in
-`/run/secrets/nodoitc_ssh_key` e host key verificate in
-`/run/secrets/nodoitc_known_hosts`. Questi mount non sono creati dai flow:
-configurarli sul runner effettivo, non soltanto sul server Kestra. Non inserire
-chiavi nei file di namespace. Configurare il segreto `SLACK_WEBHOOK_URL` nel
-backend Kestra solo se si desiderano notifiche. Limitare accesso ai log: audit
-e output Ansible possono contenere dati operativi.
+Install and verify the Ansible plugin in an isolated environment and the Slack plugin only for notifications. Pin approved Kestra, plugin and runner image versions. Publish the same revision of `inventory/`, `playbooks/`, `roles/base/`, `ansible.cfg` and `kestra/operations.yml` into the `nodoitc.infrastructure` namespace. Ensure the isolated runner has SSH access only to authorized nodes, with a dedicated read-only key mounted at `/run/secrets/nodoitc_ssh_key` and verified host keys at `/run/secrets/nodoitc_known_hosts`. These mounts are not created by flows: configure them on the actual runner, not only on the Kestra server. Never place keys in namespace files. Configure `SLACK_WEBHOOK_URL` in the Kestra backend only when notifications are required. Restrict logs because audit and Ansible output can contain operational data.
 
-## Flussi
+## Flows
 
-- `observe.example.yml`: audit, confronto della configurazione base in check mode,
-  verifica integrità Restic e stato systemd. Il drift non è una verifica completa
-  di tutti i ruoli; esaminare il riepilogo delle modifiche previste.
-- `maintenance.example.yml`: richiede approvazione manuale, verifica Restic,
-  aggiorna un nodo alla volta e controlla la salute dopo ciascun nodo. Prima di
-  approvare verificare disponibilità dei backup e che la configurazione
-  `unattended-upgrades` su ciascun nodo consenta **solo** le origini di sicurezza
-  desiderate. Il flow non verifica automaticamente tale configurazione e non
-  garantisce che ogni aggiornamento sia di sicurezza. Se un controllo fallisce,
-  il flusso si arresta: valutare lo stato prima di riprovare. `notify` abilita
-  notifiche Slack di successo o errore; è disattivato per impostazione predefinita.
-- `reboot.example.yml`: richiede una nuova approvazione e riavvia soltanto
-  `vps-01`, attendendo il ritorno e verificando systemd. Per altri nodi creare un
-  flow revisionato con un target fisso diverso, uno alla volta. Non riavviare
-  senza finestra di manutenzione e backup verificato.
-- `recovery.example.yml`: raccoglie audit, integrità Restic e salute; non esegue
-  ripristini o riparazioni. In caso di errore esaminare i risultati disponibili
-  e intervenire manualmente solo dopo autorizzazione. `restic check` non prova
-  un ripristino: effettuare prove di restore isolate e documentarle separatamente.
+- `observe.example.yml`: audit, base configuration check mode, Restic integrity check and systemd status. Drift is not a complete role verification; inspect the planned-change summary.
+- `maintenance.example.yml`: requires manual approval, checks Restic, updates one node at a time and checks health after each node. Before approval verify backup availability and that each node's `unattended-upgrades` policy allows only intended security origins. The flow does not verify that policy automatically and does not guarantee every update is security-only. On failure it stops; inspect state before retrying. Slack success/error notifications are disabled by default.
+- `reboot.example.yml`: requires new approval, reboots only `vps-01`, waits for return and checks systemd. Create a separately reviewed flow with a fixed target for other nodes, one at a time. Never reboot without a maintenance window and verified backup.
+- `recovery.example.yml`: collects audit, Restic integrity and health; it does not restore or repair. Inspect available results and intervene manually only after authorization. `restic check` is not a restore; perform and document isolated restores separately.
 
-La pausa scade con errore; una risposta assente o negativa non autorizza la
-mutazione. Limitare i permessi di ripresa dei flow agli operatori autorizzati.
-I modelli non sono stati verificati su un'istanza Kestra o su server di produzione.
+A pause expires with an error; no response or a negative response does not authorize mutation. Restrict flow-resume permissions to authorized operators. These templates have not been verified on a Kestra instance or production servers.
 
-Riferimenti: [AnsibleCLI](https://kestra.io/plugins/plugin-ansible/v1.6.8/io.kestra.plugin.ansible.cli.ansiblecli),
-[Pause e ripresa](https://kestra.io/docs/how-to-guides/pause-resume),
-[Esempio Slack](https://kestra.io/blueprints/getting-started-automation).
+References: [AnsibleCLI](https://kestra.io/plugins/plugin-ansible/v1.6.8/io.kestra.plugin.ansible.cli.ansiblecli), [Pause and resume](https://kestra.io/docs/how-to-guides/pause-resume), [Slack example](https://kestra.io/blueprints/getting-started-automation).
