@@ -1,39 +1,28 @@
-# Collegare la Wiki nativa di GitHub / Native Wiki bridge
+# Native GitHub Wiki bridge
 
-La fonte operativa è [wiki/README.md](README.md) nel repository, pubblicata
-insieme al codice mediante PR. Non duplicare procedure, comandi o credenziali
-nel repository Wiki separato.
+The canonical operational documentation is maintained in this repository under [`wiki/`](README.md) and reviewed with the code. Keep that version as the single source of truth; do not maintain a second copy of commands, procedures or credentials in GitHub's separate Wiki.
 
-## Attivazione facoltativa / Optional activation
+## Optional activation
 
-Al momento dell'audit (19 dicembre 2026), il repository privato aveva
-`has_wiki: false`. Non rendere pubblico il progetto per abilitare la Wiki.
-GitHub rende le Wiki private disponibili sui piani compatibili:
-[documentazione ufficiale](https://docs.github.com/en/communities/documenting-your-project-with-wikis/editing-wiki-content).
+A repository owner may enable GitHub's native Wiki only when the repository plan and project policy support it. Enabling the Wiki is a separate repository setting; this page does not claim that the feature is currently enabled.
 
-Se il piano lo consente, il proprietario può abilitare **Wikis** nelle
-impostazioni del repository e creare la pagina Home. Incollare soltanto
-questo indice (i collegamenti puntano a `main`, la linea stabile, dopo
-l'integrazione dei file):
+If the owner chooses to use it:
+
+1. Keep the checked-in documentation authoritative.
+2. Create the native Wiki `Home` page with a short navigation index only. Use stable `main` links after content is integrated; use the development branch only for a clearly labeled preview.
+3. Link to the English topic index, the repository operating contract and the master prompt.
+4. Do not copy private data, credentials, operational logs or independent procedures into the separate Wiki.
+5. After publishing the checked-in change, verify navigation with an authorized account. Do not make the repository public merely to enable the Wiki.
+
+Example `Home` navigation:
 
 ```markdown
 # NodoITC Infrastructure
 
-- [Wiki operativa](https://github.com/darkrei08/nodoitc-infrastructure/blob/main/wiki/README.md)
-- [Italiano — percorso progressivo](https://github.com/darkrei08/nodoitc-infrastructure/blob/main/wiki/it/README.md)
-- [English — progressive guide](https://github.com/darkrei08/nodoitc-infrastructure/blob/main/wiki/en/README.md)
-- [AGENTS.md](https://github.com/darkrei08/nodoitc-infrastructure/blob/main/AGENTS.md)
-- [Master prompt](https://github.com/darkrei08/nodoitc-infrastructure/blob/main/agents/MASTER-PROMPT.md)
-- [Stato del progetto](https://github.com/darkrei08/nodoitc-infrastructure/issues)
+- [English topic index](https://github.com/darkrei08/nodoitc-infrastructure/blob/main/wiki/en/README.md)
+- [Repository operating contract](https://github.com/darkrei08/nodoitc-infrastructure/blob/main/AGENTS.md)
+- [Reusable master prompt](https://github.com/darkrei08/nodoitc-infrastructure/blob/main/agents/MASTER-PROMPT.md)
+- [Project issues and readiness work](https://github.com/darkrei08/nodoitc-infrastructure/issues)
 ```
 
-Verificare i collegamenti con un account autorizzato dopo la promozione a
-`main`. Per lo sviluppo usare l'indice sul ramo `dev`. Il ponte non richiede
-PAT, job di sincronizzazione o copie di documenti. Se la Wiki nativa non è
-disponibile, il README e la directory `wiki/` svolgono la stessa funzione
-di navigazione, mantenendo il repository privato.
-
-**EN:** If supported by the repository plan, enable Wikis in repository
-settings and create Home with the index above. Keep the checked-in wiki as
-the only source; do not publish duplicate commands or private data. This
-file provides the bridge, not evidence that the separate Wiki was enabled.
+If the native Wiki is unavailable or not enabled, the repository README and the checked-in `wiki/` directory remain the navigation path. This bridge is guidance only; it is not evidence that the separate Wiki was enabled or published.

@@ -7,7 +7,7 @@ This audit records repository evidence only. Re-read branch state, CI and live i
 | Finding | Resolution |
 |---|---|
 | Agent instructions were only in the wiki | Root `AGENTS.md` and reusable `agents/MASTER-PROMPT.md` are now entry points |
-| Guides overlapped and were hard to navigate | The English unified guide has a progressive learning path and stable chapter anchors |
+| Guides overlapped and were hard to navigate | The English guide has a progressive index and focused topic pages with stable file paths |
 | Private networking was presented before its prerequisites | The order is controller → identities/secrets → canary → network → restore → optional platform |
 | Examples could be mistaken for deployed state | Readiness tables distinguish implemented, optional, unverified and runtime evidence |
 | Native GitHub Wiki could drift | `wiki/GITHUB-WIKI.md` makes the repository guide canonical and the native wiki optional |
@@ -26,11 +26,13 @@ This audit records repository evidence only. Re-read branch state, CI and live i
 
 ## External solution assessment
 
-- **GitHub `runner-images`** publishes images used by GitHub-hosted runners. It is a reference for package baselines; images change weekly and builds are not guaranteed reproducible or idempotent, so it is not a ready-made self-hosted runner image. A self-hosted runner needs its own build, patching, isolation and ephemeral-registration policy.
-- **`agent-readiness`** is an open-source repository-readiness skill with Audit, Explain, Plan, Fix and Compare modes. Use Audit or Explain for read-only evidence; never treat its score as infrastructure security certification.
-- **Doco-CD** is a lightweight GitOps option for Compose, Docker Context multi-host deployments and Swarm that watches Git or OCI configuration and redeploys. Its default Docker socket access gives broad host control; it does not replace host hardening or Ansible.
-- **Komodo** provides Core/Periphery, resources, Git-backed stacks, builds and actions. Back up its database and encryption keys; it is a management plane, not a reason to grant every user Docker socket access.
-- **Kompose** translates Compose into Kubernetes resources, but conversion is not a production migration. Review storage, secrets, probes, ingress, security context and lifecycle semantics manually before applying manifests.
+The detailed, source-linked procedures and acceptance boundaries are in the [English external solutions guide](../wiki/en/21-external-solutions.md). Key corrections:
+
+- **GitHub `runner-images`** describes hosted runner and hosted-agent VM images. NodoITC's current workflow is validation on GitHub-hosted `ubuntu-24.04`, not a production deployment. Image manifests help diagnose tool drift; they are not a ready self-hosted runner or a complete package lock.
+- **`agent-readiness`** can produce useful repository evidence, but a run can write `.agent-readiness/` reports without editing source files. Keep output private, limit access to repository files for a read-only pilot and do not treat its score as security certification.
+- **Doco-CD** is an optional Compose GitOps candidate, not installed. Deployment-repository writers and webhook-secret holders can control rootful Docker workloads. Review the selected release's default orphan-removal/reconciliation behavior and sensitive artifact storage before testing on a disposable VM.
+- **Komodo** is an optional Core/Periphery management plane, not installed. Pin the release and binary, avoid bundled Periphery privileges when Core does not manage local workloads, restrict permissions, and restore the database, encryption key and Core identity key in isolation.
+- **Kompose** creates Kubernetes scaffolding, not production-ready migration output. Generate offline and review cluster scope, storage, secrets, policy and runtime behavior against a disposable lab before any separate deployment decision.
 
 ## Sequence
 

@@ -1,3 +1,3 @@
-# Pagina spostata / Page moved
+# Backup and recovery
 
-[Italiano](it/README.md#chapter-04) · [English](en/README.md#chapter-04)
+This topic is maintained in the [English guide](en/04-recovery.md).

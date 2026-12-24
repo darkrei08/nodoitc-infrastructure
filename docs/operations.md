@@ -4,23 +4,23 @@ Use the [English master wiki](../wiki/en/README.md) for the executable sequence.
 
 ## Prerequisites and controller
 
-Start with [initial configuration](../wiki/en/README.md#chapter-00). Any apply operation requires an authorized destination, operation, credential/session and change window, a recoverable backup and a working provider console. Do not operate on all nodes at once. In WSL, keep private keys in the Linux filesystem, not in shared Windows directories.
+Start with [initial configuration](../wiki/en/00-configuration.md). Any apply operation requires an authorized destination, operation, credential/session and change window, a recoverable backup and a working provider console. Do not operate on all nodes at once. In WSL, keep private keys in the Linux filesystem, not in shared Windows directories.
 
 ## Credentials and inventory
 
-Use the [secrets chapter](../wiki/en/README.md#chapter-05). The automation key is root-equivalent. Prepare initial access through the VPS provider and compare the SSH fingerprint from the provider console. If root SSH is not allowed, stop and adapt to the provider policy; do not re-enable it automatically. Never commit real inventories; use ignored `inventory/bootstrap.local.yml` and `inventory/hosts.local.yml`.
+Use the [secrets chapter](../wiki/en/05-secrets.md). The automation key is root-equivalent. Prepare initial access through the VPS provider and compare the SSH fingerprint from the provider console. If root SSH is not allowed, stop and adapt to the provider policy; do not re-enable it automatically. Never commit real inventories; use ignored `inventory/bootstrap.local.yml` and `inventory/hosts.local.yml`.
 
 ## Bootstrap and canary
 
-Read [node operations](nodes.md) and the [runbook](../wiki/en/README.md#chapter-01). Bootstrap rejects unmanaged existing accounts and unlocked automation passwords. After a partial interruption inspect accounts, sudoers and the marker from the console; do not create a marker to bypass a guard. Check mode does not fully simulate package installation and is not authorization. Do not perform a distribution upgrade as part of bootstrap.
+Read [node operations](nodes.md) and the [runbook](../wiki/en/01-runbook.md). Bootstrap rejects unmanaged existing accounts and unlocked automation passwords. After a partial interruption inspect accounts, sudoers and the marker from the console; do not create a marker to bypass a guard. Check mode does not fully simulate package installation and is not authorization. Do not perform a distribution upgrade as part of bootstrap.
 
 ## Private network
 
-Follow the [Tailscale chapter](../wiki/en/README.md#chapter-09). Assign approved tags in the Tailscale console and merge only required grants from the [example policy](../policies/peer-relay.example.hujson). For a peer relay verify client compatibility, grants and provider UDP access in the official Tailscale documentation before applying. Keep public recovery access until private reachability is proven. Relay configuration does not open a provider firewall automatically.
+Follow the [Tailscale chapter](../wiki/en/09-tailscale.md). Assign approved tags in the Tailscale console and merge only required grants from the [example policy](../policies/peer-relay.example.hujson). For a peer relay verify client compatibility, grants and provider UDP access in the official Tailscale documentation before applying. Keep public recovery access until private reachability is proven. Relay configuration does not open a provider firewall automatically.
 
 ## Secrets and optional services
 
-Use [secrets](../wiki/en/README.md#chapter-05), [backup and recovery](../wiki/en/README.md#chapter-04) and the optional service chapters. Vault encrypts at rest, not during execution; restrict logs and artifacts. Do not pass secrets as command arguments or workflow inputs. Revoke and rotate exposed credentials at the issuing service.
+Use [secrets](../wiki/en/05-secrets.md), [backup and recovery](../wiki/en/04-recovery.md) and the optional service chapters. Vault encrypts at rest, not during execution; restrict logs and artifacts. Do not pass secrets as command arguments or workflow inputs. Revoke and rotate exposed credentials at the issuing service.
 
 ## Verification and rollback
 

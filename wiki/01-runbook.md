@@ -1,3 +1,3 @@
-# Pagina spostata / Page moved
+# Operations runbook
 
-[Italiano](it/README.md#chapter-01) · [English](en/README.md#chapter-01)
+This topic is maintained in the [English guide](en/01-runbook.md).
