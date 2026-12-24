@@ -8,7 +8,7 @@ It assumes regular accounts live under `/home/<user>`.
 
 ## Bootstrap
 
-Replace the documentation IPs in `inventory/bootstrap.yml`. Place distinct,
+Copy `inventory/bootstrap.yml` to the ignored `inventory/bootstrap.local.yml` and replace documentation IPs only in that copy. Place distinct,
 single-line Ed25519 public keys in `keys/admin.pub` and
 `keys/automation.pub`. Verify the SSH host fingerprint independently.
 The automation account receives unrestricted passwordless sudo: its key is
@@ -16,7 +16,7 @@ root-equivalent. Use a dedicated protected runner and never forward its agent.
 The explicit opt-in is required:
 
 ```bash
-ansible-playbook -i inventory/bootstrap.yml playbooks/bootstrap.yml \
+ansible-playbook -i inventory/bootstrap.local.yml playbooks/bootstrap.yml \
   --limit vps-01 --private-key ~/.ssh/nodoitc-admin \
   -e confirm_automation_root=true
 ```
@@ -32,7 +32,7 @@ use bootstrap check mode on a host without Python.
 ## Base and Tailscale
 
 Run `playbooks/audit.yml` first. Use the bootstrap inventory while connecting
-to public addresses; replace example addresses in `inventory/hosts.yml`
+to public addresses; replace example addresses in the ignored copy `inventory/hosts.local.yml`
 after enrollment. Run `playbooks/base.yml` and `playbooks/tailscale-install.yml`
 with the automation account, one host at a time. Check mode cannot fully
 predict package installation on a fresh host. Hostname management is opt-in
@@ -48,7 +48,7 @@ provider firewall access for the selected UDP `relay_port` separately.
 After enrollment and policy review, run:
 
 ```bash
-ansible-playbook playbooks/relays.yml --limit vps-01 -u ansible \
+ansible-playbook -i inventory/hosts.local.yml playbooks/relays.yml --limit vps-01 -u ansible \
   --private-key ~/.ssh/nodoitc-automation -e confirm_relay_config=true
 ```
 

@@ -1,44 +1,37 @@
-# Servizi opzionali
+# Fase 4 — Scegliere i servizi
 
-## Condizioni
+[Indice](README.md) · [Indietro: recupero](04-recovery.md) · [English](../en/03-services.md) · [Avanti: piattaforma](06-platform.md)
 
-Completa prima il [runbook](01-runbook.md). Scegli un host autorizzato; i gruppi nell'inventario locale devono includerlo. I comandi sono modifiche reali, non esempi da eseguire tutti insieme. Verifica porte, volumi, backup e conflitti prima dell'applicazione.
+**Prerequisiti:** canary e rete privata verificati, restore isolato riuscito,
+inventario per ruolo, capacità e porte note, autorizzazione al componente.
 
-## Docker
+## Decidere prima di installare
 
-Il gruppo docker_hosts seleziona i nodi. Il playbook rifiuta alcune installazioni in conflitto; non migra volumi esistenti. Dopo l'installazione verifica il servizio sul nodo.
+| Esigenza | Scelta | Vincolo |
+|---|---|---|
+| Servizi Docker esistenti, registry Zot | Docker/Compose e Traefik | Un solo proprietario 80/443 per nodo; nessuna migrazione automatica |
+| Workload Kubernetes | K3s indipendente per nodo | CIDR non sovrapposti, backup datastore e volumi; non HA |
+| Distribuire manifest dichiarativi | Argo CD opzionale | Helm/CRD, repo e SSO autorizzati; sync manuale |
+| Manutenzione programmata | Kestra opzionale | Non sostituisce Ansible/Git; nessun trigger attivo |
+| Worker PI/Herdr e proxy AI | Progetto da validare | Nessuna condivisione di credenziali/quota o root per gli agenti |
+
+Il modello di inventario suggerisce Docker su vps-01 e K3s su vps-02/03:
+sono esempi, non uno stato osservato. Non sovrapporre Dockploy, Traefik,
+K3s ingress o altri orchestratori senza un piano. Se non serve Kubernetes,
+Compose resta una scelta valida.
+
+## Docker (solo host approvato)
+
+Il ruolo controlla alcune installazioni in conflitto, ma non migra i volumi.
+Esegui dal controller con il singolo nodo in docker_hosts, dopo verifica
+del valore TS1 nella sessione corrente:
 
 ```bash
+read -rp "Verified canary Tailscale IP: " TS1
 ansible-playbook -i inventory/hosts.local.yml playbooks/docker.yml \
   -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01 \
   -e confirm_docker_install=true
 ssh -i ~/.ssh/nodoitc-automation "ansible@$TS1" 'sudo docker version; sudo docker compose version'
 ```
 
-## Traefik e Zot
-
-Prepara certificati, CA e htpasswd in /etc/nodoitc/platform sul nodo. Verifica i digest delle immagini e il bind IPv4. Il ruolo non genera certificati. Definisci le variabili non segrete platform_traefik_image, platform_zot_image e platform_bind_ip in un file locale protetto e controllato. Segui [platform](../../docs/platform.md) per i requisiti TLS.
-
-```bash
-# platform.local.yml must contain reviewed values; do not store secrets here.
-ansible-playbook -i inventory/hosts.local.yml playbooks/platform-compose.yml \
-  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01 \
-  -e @platform.local.yml -e platform_compose_confirm=true
-```
-
-## K3s e Argo CD
-
-K3s è standalone per host, non HA. Seleziona un nodo in k3s_hosts e CIDR non sovrapposti. Scegli una release esatta verificata e fornisci k3s_version. L'installazione cambia servizi e rete; verifica prima spazio, porte e piano di recupero. Argo richiede Helm 3 e kubeconfig locale; non configura SSO.
-
-```bash
-read -rp "Approved K3s version: " K3S_VERSION
-ansible-playbook -i inventory/hosts.local.yml playbooks/k3s-single.yml \
-  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-02 \
-  -e confirm_k3s_install=true -e "k3s_version=$K3S_VERSION"
-# Separate approval after validating the cluster:
-ansible-playbook -i inventory/hosts.local.yml playbooks/argocd.yml \
-  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-02 \
-  -e argocd_install_confirm=true -e argocd_kubeconfig=/etc/rancher/k3s/k3s.yaml
-```
-
-Controlla nodi, pod, SSO e applicazioni dalla sessione amministrativa autorizzata. I template GitOps non sincronizzano automaticamente. Kestra e agenti richiedono credenziali e isolamento dedicati: [Kestra](../../docs/kestra.md), [AI](../../docs/ai-operations.md).
+**Gate:** versioni Docker/Compose e servizio verificati sul nodo scelto, nessuna perdita nei workload preesistenti. Se fallisce, ferma il rollout senza cancellare container o volumi. Per TLS, registry e K3s vai alla [configurazione piattaforma](06-platform.md).

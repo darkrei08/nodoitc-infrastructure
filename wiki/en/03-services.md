@@ -1,44 +1,37 @@
-# Optional services
+# Phase 4 — Select services
 
-## Preconditions
+[Index](README.md) · [Back: recovery](04-recovery.md) · [Italiano](../it/03-services.md) · [Next: platform](06-platform.md)
 
-Complete the [runbook](01-runbook.md) first. Select an authorized host and include it in the appropriate local inventory groups. These commands make real changes; do not run them all together. Check ports, volumes, backups and conflicts first.
+**Prerequisites:** verified canary and private network, successful isolated
+restore, role-specific inventory, known capacity/ports and component approval.
 
-## Docker
+## Decide before installing
 
-The docker_hosts group selects nodes. The playbook rejects some conflicting installations; it does not migrate existing volumes. Verify the service on the node after installation.
+| Need | Choice | Constraint |
+|---|---|---|
+| Existing Docker services, Zot registry | Docker/Compose and Traefik | One owner of 80/443 per node; no automatic migration |
+| Kubernetes workloads | Independent K3s per node | Non-overlapping CIDRs, datastore and volume backup; not HA |
+| Declarative manifests | Optional Argo CD | Approved Helm/CRD, repository and SSO; manual sync |
+| Scheduled maintenance | Optional Kestra | Does not replace Ansible/Git; no active trigger |
+| Pi/Herdr workers and AI proxy | Design to validate | No unverified shared credentials/quota or agent root access |
+
+The inventory suggests Docker on vps-01 and K3s on vps-02/03: examples only,
+not observed state. Do not overlap Dokploy, Traefik, K3s ingress or other
+orchestrators without a plan. If Kubernetes is unnecessary, Compose remains
+a valid choice.
+
+## Docker (approved host only)
+
+The role checks some conflicting installations but does not migrate volumes.
+Run on the controller, with the selected node in docker_hosts and TS1
+verified in the current session:
 
 ```bash
+read -rp "Verified canary Tailscale IP: " TS1
 ansible-playbook -i inventory/hosts.local.yml playbooks/docker.yml \
   -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01 \
   -e confirm_docker_install=true
 ssh -i ~/.ssh/nodoitc-automation "ansible@$TS1" 'sudo docker version; sudo docker compose version'
 ```
 
-## Traefik and Zot
-
-Prepare certificates, CA and htpasswd under /etc/nodoitc/platform on the host. Verify image digests and the IPv4 bind. The role does not generate certificates. Define non-secret platform_traefik_image, platform_zot_image and platform_bind_ip in a reviewed local file. See [platform](../../docs/platform.md) for TLS requirements.
-
-```bash
-# platform.local.yml must contain reviewed values; do not store secrets here.
-ansible-playbook -i inventory/hosts.local.yml playbooks/platform-compose.yml \
-  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-01 \
-  -e @platform.local.yml -e platform_compose_confirm=true
-```
-
-## K3s and Argo CD
-
-K3s is standalone per host, not HA. Select a k3s_hosts node and non-overlapping CIDRs. Choose a verified exact release and supply k3s_version. Installation changes services and networking; check disk, ports and recovery first. Argo requires Helm 3 and a local kubeconfig; it does not configure SSO.
-
-```bash
-read -rp "Approved K3s version: " K3S_VERSION
-ansible-playbook -i inventory/hosts.local.yml playbooks/k3s-single.yml \
-  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-02 \
-  -e confirm_k3s_install=true -e "k3s_version=$K3S_VERSION"
-# Separate approval after validating the cluster:
-ansible-playbook -i inventory/hosts.local.yml playbooks/argocd.yml \
-  -u ansible --private-key ~/.ssh/nodoitc-automation --limit vps-02 \
-  -e argocd_install_confirm=true -e argocd_kubeconfig=/etc/rancher/k3s/k3s.yaml
-```
-
-Check nodes, pods, SSO and applications from an authorized administrative session. GitOps templates do not automatically sync. Kestra and agents require dedicated credentials and isolation: [Kestra](../../docs/kestra.md), [AI](../../docs/ai-operations.md).
+**Gate:** Docker/Compose versions and service verified on the selected node, no loss of existing workloads. On failure stop rollout without deleting containers or volumes. For TLS, registry and K3s continue to [platform configuration](06-platform.md).

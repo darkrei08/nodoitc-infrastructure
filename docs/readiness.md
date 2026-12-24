@@ -1,11 +1,13 @@
 # Stato e criteri di rilascio
 
 Questo repository è una base IaC **non ancora certificata per produzione**.
-Nessun VPS è stato raggiunto o modificato durante lo sviluppo.
+Nessun VPS è stato raggiunto o modificato durante l’attività di sviluppo documentale.
+
+Percorso di accettazione: [Wiki](../wiki/it/08-release.md). Per le prove e i limiti osservati vedi [audit del repository](repository-audit.md). Per il backlog aggiornato consulta le [issue live](https://github.com/darkrei08/nodoitc-infrastructure/issues).
 
 | Area | Stato | Verifica ancora necessaria |
 |---|---|---|
-| Bootstrap e baseline | Playbook e guardie | Prova su Debian 12/13 e canary con console |
+| Bootstrap e baseline | Playbook e guardie | CI: bootstrap due volte in container Debian 12/13; baseline/systemd in VM e canary con console ancora da verificare |
 | Tailscale | Installazione e relay opt-in | Enrollment, policy, UDP e accesso privato |
 | SSH e firewall | Procedura manuale | Revisione per host e prova di recupero |
 | Docker, Traefik, Zot | Configurazione opt-in | TLS, porte, autenticazione e workload reali |
