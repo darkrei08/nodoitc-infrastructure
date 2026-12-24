@@ -1,7 +1,3 @@
-# Contratto agenti / Agent contract
+# Pagina spostata / Page moved
 
-La procedura è mantenuta nelle pagine per lingua. / The procedure is maintained in the language-specific pages.
-
-- [Italiano](it/02-agents.md)
-- [English](en/02-agents.md)
-- [Master Wiki](README.md)
+[Italiano](it/README.md#chapter-02) · [English](en/README.md#chapter-02)

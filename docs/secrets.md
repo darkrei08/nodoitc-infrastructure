@@ -1,26 +1,13 @@
-# Gestione dei segreti
+# Secret management
 
-Non inserire chiavi SSH, token, password o file di stato nel repository. Usare
-credenziali dedicate per ambiente e privilegi minimi; conservare le copie di
-recupero in un gestore di segreti con accesso controllato.
+Never put SSH keys, tokens, passwords or state files in the repository. Use dedicated credentials per environment and least privilege; keep recovery copies in a controlled secret manager.
 
 ## Ansible Vault
 
-Creare un file cifrato locale con `ansible-vault create secrets.yml` e aprirlo
-con `ansible-vault edit secrets.yml`. Usare `--ask-vault-pass` quando il
-playbook include il file tramite `-e @secrets.yml`. Non mettere la password
-Vault nella cronologia, nel repository o negli argomenti del comando. Per
-l'automazione, fornire la password tramite un meccanismo protetto esterno e
-limitare i permessi del file eventualmente usato con `--vault-password-file`.
-Non usare il file di esempio come deposito di segreti reali.
+Create a local encrypted file with `ansible-vault create secrets.yml` and edit it with `ansible-vault edit secrets.yml`. Use `--ask-vault-pass` when a playbook includes the file through `-e @secrets.yml`. Never put the Vault password in shell history, the repository or command arguments. For automation, provide it through a protected external mechanism and restrict permissions on any `--vault-password-file`. Do not use the example file for real secrets.
 
-Vault protegge i dati a riposo, non i valori decifrati durante l'esecuzione.
-Applicare `no_log: true` alle attività che trattano segreti, evitare `debug`
-e verificare log, artefatti, backup e output di Kestra. Usare un backend di
-segreti separato per Kestra; non passare segreti come input dei workflow.
+Vault protects data at rest, not decrypted values during execution. Apply `no_log: true` to tasks handling secrets, avoid `debug`, and inspect logs, artifacts, backups and Kestra output. Use a separate secret backend for Kestra; do not pass secrets as workflow inputs.
 
-In caso di esposizione revocare e ruotare la credenziale presso il servizio,
-verificare gli accessi e aggiornare i consumatori autorizzati. La sola rimozione
-dal file o dalla cronologia Git non annulla la compromissione.
+If a secret is exposed, revoke and rotate it at the issuing service, review access and update authorized consumers. Removing it from a file or Git history alone does not undo compromise.
 
-Riferimento: [Ansible Vault](https://docs.ansible.com/projects/ansible/latest/vault_guide/vault.html).
+Reference: [Ansible Vault](https://docs.ansible.com/projects/ansible/latest/vault_guide/vault.html).

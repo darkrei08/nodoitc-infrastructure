@@ -1,47 +1,37 @@
-# Audit repository — 2026-12-19
+# Repository audit — documentation baseline
 
-Baseline: `e8a9d37a40a9142c69773e92e5acc3af90591a42` (main e dev, al
-momento della lettura). CI Validate infrastructure [run 50513393602](https://github.com/darkrei08/nodoitc-infrastructure/actions/runs/50513393602)
-e [run 50513390837](https://github.com/darkrei08/nodoitc-infrastructure/actions/runs/50513390837)
-risultavano success sullo stesso SHA. Sei issue aperte, nessuna PR aperta;
-la Wiki nativa era disattivata, il repository privato e i due rami
-risultavano non protetti. Non è stato svolto
-alcun accesso ai VPS. Stato e dipendenze devono essere riletti a ogni missione.
+This audit records repository evidence only. Re-read branch state, CI and live issue dependencies for every mission. No VPS access or runtime deployment is implied.
 
-## Interventi documentali e di governance
+## Governance improvements
 
-| Riscontro | Intervento |
+| Finding | Resolution |
 |---|---|
-| Mancava AGENTS.md; contratto solo nella wiki | Contratto root, master prompt copiabile, mappa percorsi, limiti ed evidenza |
-| Guide bilingui e localizzate sovrapposte | Wiki IT/EN canonica, vecchi URL compatibili, riferimenti tecnici separati |
-| Configurazione rete privata prima del suo presupposto | Controller locale → segreti → canary/rete → prova restore → piattaforma opzionale |
-| Guide talvolta proponevano inventari tracciati | Copie locali ignorate, `--limit`, nessuna mutazione senza approvazione |
-| `platform.local.yml` non ignorato | Ignore esplicito, valori non segreti soltanto |
-| Wiki nativa non abilitata | Ponte Home verso il repo versionato, nessuna duplicazione o PAT |
-| Rami senza protezione osservata | Proporre PR obbligatorie e check richiesti su dev/main dopo verifica dei nomi effettivi; nessuna modifica alle impostazioni in questa PR |
-| Nessun gate di navigazione per documenti | Test link relativi, simmetria IT/EN e compatibilità per indice/contratto |
+| Agent instructions were only in the wiki | Root `AGENTS.md` and reusable `agents/MASTER-PROMPT.md` are now entry points |
+| Guides overlapped and were hard to navigate | The English unified guide has a progressive learning path and stable chapter anchors |
+| Private networking was presented before its prerequisites | The order is controller → identities/secrets → canary → network → restore → optional platform |
+| Examples could be mistaken for deployed state | Readiness tables distinguish implemented, optional, unverified and runtime evidence |
+| Native GitHub Wiki could drift | `wiki/GITHUB-WIKI.md` makes the repository guide canonical and the native wiki optional |
+| Broad firewall and Docker access could be unsafe | The guide requires least privilege, canary scope, recovery access and explicit approval |
 
-## Miglioramenti ancora da verificare
+## Verification backlog
 
-| Priorità / issue | Prova già esistente | Prossima prova/decisione |
+| Priority | Existing evidence | Next proof |
 |---|---|---|
-| P0 [#1](https://github.com/darkrei08/nodoitc-infrastructure/issues/1) | CI esegue bootstrap due volte in container Debian 12/13; test guardie | Negative case e VM con systemd per baseline; recap di idempotenza, recupero account preesistenti; dipendenze/immagini CI riproducibili |
-| P0 [#2](https://github.com/darkrei08/nodoitc-infrastructure/issues/2) | Ruoli e opt-in relay; policy esempio | Traffico peer relay reale in lab, grants, firewall e rollback SSH; separare UDP relay e proprietario 443/TCP |
-| P0 [#3](https://github.com/darkrei08/nodoitc-infrastructure/issues/3) | Restic e snapshot SQLite con timer | Restore isolato, DB nativi/TrueNAS, indisponibilità mount/destinazione, RPO/RTO |
-| P1 [#4](https://github.com/darkrei08/nodoitc-infrastructure/issues/4) | Compose/standalone K3s e Argo CD opt-in | Validazione reale IPv4 del bind (regex attuale controlla il formato, non gli ottetti), TLS/registry, immagini pin, installazione ed upgrade; scelta HA solo dopo misura WAN, quorum e failover |
-| P1 [#5](https://github.com/darkrei08/nodoitc-infrastructure/issues/5) | Account agent_host, esempi Kestra | Verifica compatibilità ufficiale Herdr/Pi/CLIProxyAPI, storage e concorrenza quota/auth/usage, recovery sessione e runner senza root |
-| P2 [#6](https://github.com/darkrei08/nodoitc-infrastructure/issues/6) | Criteri readiness e CI | Evidenze runtime dei gate, approvazione canary e replica, workflow release verificabile |
+| P0 bootstrap | CI runs bootstrap twice in Debian 12/13 containers and tests guards | Negative cases and a systemd VM with real idempotency evidence |
+| P0 network | Tailscale install and relay opt-in roles | Lab traffic, grants, firewall and reversible SSH migration |
+| P0 recovery | Restic and SQLite snapshot examples | Isolated restore, database consistency, off-site target and RPO/RTO |
+| P1 platform | Compose, standalone K3s and Argo CD examples | TLS/registry, pinned images, upgrade/restore and a measured HA decision |
+| P1 agents | `agent_host` preparation and Kestra examples | Official compatibility, storage/concurrency, session recovery and non-root runner tests |
+| P2 release | Readiness table and CI | Runtime evidence for every selected gate and approved canary |
 
-Il chart Argo CD è il percorso documentato; Flux rimane solamente un'opzione
-da valutare, non un'installazione alternativa già implementata. Non aggiungere
-un cluster WAN o un servizio di sync fra Wiki senza prima provare che
-necessità e capacità lo giustifichino.
+## External solution assessment
 
-## Sequenza
+- **GitHub `runner-images`** publishes images used by GitHub-hosted runners. It is a reference for package baselines; images change weekly and builds are not guaranteed reproducible or idempotent, so it is not a ready-made self-hosted runner image. A self-hosted runner needs its own build, patching, isolation and ephemeral-registration policy.
+- **`agent-readiness`** is an open-source repository-readiness skill with Audit, Explain, Plan, Fix and Compare modes. Use Audit or Explain for read-only evidence; never treat its score as infrastructure security certification.
+- **Doco-CD** is a lightweight GitOps option for Compose, Docker Context multi-host deployments and Swarm that watches Git or OCI configuration and redeploys. Its default Docker socket access gives broad host control; it does not replace host hardening or Ansible.
+- **Komodo** provides Core/Periphery, resources, Git-backed stacks, builds and actions. Back up its database and encryption keys; it is a management plane, not a reason to grant every user Docker socket access.
+- **Kompose** translates Compose into Kubernetes resources, but conversion is not a production migration. Review storage, secrets, probes, ingress, security context and lifecycle semantics manually before applying manifests.
 
-L'ordine osservato era #1 → #2 e #3 → #4 e #5 → #6.
-Rispettare il grafo live; non chiudere ticket con sola documentazione o
-spostare il ramo stabile per nascondere prove mancanti. Il
-[contratto agenti](../AGENTS.md) e il [master prompt](../agents/MASTER-PROMPT.md)
-rendono ripetibile l'audit; la [Wiki](../wiki/README.md) descrive i passi
-per operatore. Questo audit non certifica alcuna installazione.
+## Sequence
+
+Follow the live issue graph: bootstrap → network and recovery → platform and agents → release. This audit does not certify an installation.

@@ -1,7 +1,3 @@
-# Backup e recupero / Backup and recovery
+# Pagina spostata / Page moved
 
-La procedura è mantenuta nelle pagine per lingua. / The procedure is maintained in the language-specific pages.
-
-- [Italiano](it/04-recovery.md)
-- [English](en/04-recovery.md)
-- [Master Wiki](README.md)
+[Italiano](it/README.md#chapter-04) · [English](en/README.md#chapter-04)

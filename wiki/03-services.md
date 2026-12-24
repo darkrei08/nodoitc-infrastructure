@@ -1,7 +1,3 @@
-# Servizi opzionali / Optional services
+# Pagina spostata / Page moved
 
-La procedura è mantenuta nelle pagine per lingua. / The procedure is maintained in the language-specific pages.
-
-- [Italiano](it/03-services.md)
-- [English](en/03-services.md)
-- [Master Wiki](README.md)
+[Italiano](it/README.md#chapter-03) · [English](en/README.md#chapter-03)

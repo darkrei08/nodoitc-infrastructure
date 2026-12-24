@@ -1,79 +1,36 @@
-# Note operative e rollback
+# Operations and rollback
 
-Per la sequenza eseguibile, usa la [Wiki italiana](../wiki/it/README.md)
-o [inglese](../wiki/en/README.md). Questo documento preserva le note
-tecniche di accesso, baseline, relay e rollback senza duplicare i comandi
-delle fasi.
+Use the [English master wiki](../wiki/en/README.md) for the executable sequence. This document keeps technical access, baseline, relay and rollback notes without duplicating every command.
 
-## Prerequisiti e controller
+## Prerequisites and controller
 
-Vedi [fase 0](../wiki/it/00-configuration.md). I comandi di applicazione
-richiedono una destinazione, operazione, credenziale e finestra autorizzate,
-backup recuperabile e console del provider funzionante. Non operare in
-blocco. Con WSL conserva chiavi nel filesystem Linux privato, non su directory
-Windows con permessi condivisi.
+Start with [initial configuration](../wiki/en/README.md#chapter-00). Any apply operation requires an authorized destination, operation, credential/session and change window, a recoverable backup and a working provider console. Do not operate on all nodes at once. In WSL, keep private keys in the Linux filesystem, not in shared Windows directories.
 
-## Credenziali e inventario
+## Credentials and inventory
 
-Vedi [fase 1](../wiki/it/05-secrets.md). La chiave automation è root-equivalente.
-Predisponi l'accesso iniziale con la procedura del provider. Confronta la
-fingerprint SSH dalla console; se root via SSH non è previsto, fermati e
-adatta la procedura alla policy del provider, senza riabilitarlo automaticamente.
-Non committare inventari reali; usa `inventory/bootstrap.local.yml` e
-`inventory/hosts.local.yml`.
+Use the [secrets chapter](../wiki/en/README.md#chapter-05). The automation key is root-equivalent. Prepare initial access through the VPS provider and compare the SSH fingerprint from the provider console. If root SSH is not allowed, stop and adapt to the provider policy; do not re-enable it automatically. Never commit real inventories; use ignored `inventory/bootstrap.local.yml` and `inventory/hosts.local.yml`.
 
-## Bootstrap e configurazione canary
+## Bootstrap and canary
 
-Vedi [fase 2](../wiki/it/01-runbook.md) e [riferimento nodi](nodes.md).
-Il bootstrap non adotta account automation preesistenti non marcati o con
-password sbloccata. Dopo un'interruzione parziale, ispeziona account, sudoers
-e marker dalla console; non creare marker per aggirare il controllo.
-Il check mode non simula completamente l'installazione di pacchetti e
-non autorizza accessi remoti. Non eseguire un upgrade di distribuzione
-come parte del bootstrap.
+Read [node operations](nodes.md) and the [runbook](../wiki/en/README.md#chapter-01). Bootstrap rejects unmanaged existing accounts and unlocked automation passwords. After a partial interruption inspect accounts, sudoers and the marker from the console; do not create a marker to bypass a guard. Check mode does not fully simulate package installation and is not authorization. Do not perform a distribution upgrade as part of bootstrap.
 
-## Rete privata
+## Private network
 
-Vedi [fase 2](../wiki/it/01-runbook.md). Assegna tag autorizzati nella console
-Tailscale, integra solo i grant necessari dalla
-[policy di esempio](../policies/peer-relay.example.hujson), non sostituire
-quella esistente. Per peer relay verificare compatibilità client/versioni,
-grant e porta UDP sulla documentazione ufficiale Tailscale prima di applicare.
+Follow the [Tailscale chapter](../wiki/en/README.md#chapter-09). Assign approved tags in the Tailscale console and merge only required grants from the [example policy](../policies/peer-relay.example.hujson). For a peer relay verify client compatibility, grants and provider UDP access in the official Tailscale documentation before applying. Keep public recovery access until private reachability is proven. Relay configuration does not open a provider firewall automatically.
 
-Controlla `sudo tailscale debug prefs` sul nodo (output sensibile) e
-`tailscale status` sui peer durante traffico di prova. Una connessione diretta
-è preferibile e non dimostra l'uso del relay. Conserva l'accesso pubblico di
-recupero finché il percorso privato non è verificato; la configurazione della
-porta relay non apre automaticamente il firewall del provider.
+## Secrets and optional services
 
-## Segreti e servizi opzionali
+Use [secrets](../wiki/en/README.md#chapter-05), [backup and recovery](../wiki/en/README.md#chapter-04) and the optional service chapters. Vault encrypts at rest, not during execution; restrict logs and artifacts. Do not pass secrets as command arguments or workflow inputs. Revoke and rotate exposed credentials at the issuing service.
 
-[Vedi segreti](secrets.md), [backup](backup-recovery.md),
-[scelta servizi](../wiki/it/03-services.md), [platform](platform.md) e
-[GitOps](gitops.md). Vault cifra a riposo, non durante l'esecuzione:
-limita log e accesso agli artefatti. Non passare segreti come argomenti o input
-nei workflow. Revoca e ruota credenziali esposte presso il servizio.
+## Verification and rollback
 
-## Verifica e rollback
+Repeat the authorized audit and retain the Ansible recap on the canary. Verify sudo, public and private SSH, services and application access. Record results without secrets. If a check fails, stop rollout and use the retained provider console. Do not remove keys or change SSH blindly.
 
-Ripeti audit autorizzato e controlla il recap Ansible sul canary. Verifica
-sudo, SSH pubblico e privato, servizi e accesso applicativo. Registra risultati
-senza segreti. Se un controllo fallisce, ferma il rollout e usa la console
-conservata. Non rimuovere chiavi o modificare SSH alla cieca.
-
-Per disabilitare **solo il relay**, dalla sessione autorizzata sul solo nodo
-interessato, dopo verifica del percorso di recupero:
+To disable only a configured relay, after confirming recovery access on the authorized node:
 
 ```bash
 sudo tailscale set --relay-server-port=""
 tailscale status
 ```
 
-Rimuovi dalla policy solo i grant introdotti e ripristina la regola firewall
-precedente dopo aver verificato il percorso di recupero. Per base/bootstrap,
-confronta con il backup prima di ripristinare file APT, hostname o sudoers:
-valida sudoers con `visudo -cf` prima di sostituirlo. Non rimuovere l'accesso
-automation finché un amministratore indipendente non ha verificato sudo.
-Il rollback di dati o cluster richiede una procedura specifica, non una
-reinstallazione; verifica il ripristino in isolamento come descritto in
-[platform.md](platform.md). Nessun rollback automatico è garantito.
+Remove only grants introduced by the change and restore the previous provider firewall rule after recovery is verified. For bootstrap/base rollback compare with backup before replacing APT, hostname or sudoers files; validate sudoers with `visudo -cf`. Do not remove automation access until an independent administrator has verified sudo. Data or cluster rollback requires a specific procedure and an isolated restore; no automatic rollback is guaranteed.
