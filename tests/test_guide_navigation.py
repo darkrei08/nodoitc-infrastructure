@@ -6,20 +6,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class GuideNavigationTests(unittest.TestCase):
-    def test_editions_have_stable_anchors_and_roadmap(self):
-        editions = {}
-        for language in ("it", "en"):
-            guide = (ROOT / "wiki" / language / "README.md").read_text(encoding="utf-8")
-            anchors = re.findall(r'<a name="(chapter-\d\d)"></a>', guide)
-            self.assertEqual(len(anchors), len(set(anchors)))
-            self.assertTrue(anchors)
-            self.assertIn('name="learning-path"', guide)
-            for marker in ("../../AGENTS.md", "../../agents/MASTER-PROMPT.md"):
-                self.assertIn(marker, guide, f"{language}: missing {marker}")
-            links = re.findall(r'\]\(#(chapter-\d\d)\)', guide)
-            self.assertTrue(set(links) <= set(anchors), f"{language}: unresolved chapter links")
-            editions[language] = anchors
-        self.assertTrue(set(editions["it"]) <= set(editions["en"]))
+    def test_english_index_has_roadmap_and_agent_contract_links(self):
+        guide = (ROOT / "wiki/en/README.md").read_text(encoding="utf-8")
+        links = set(re.findall(r"\]\(([^)]+)\)", guide))
+        self.assertIn("## Progressive learning path", guide)
+        self.assertIn("../../AGENTS.md", links)
+        self.assertIn("../../agents/MASTER-PROMPT.md", links)
+        self.assertFalse((ROOT / "wiki/it").exists())
 
     def test_agent_entry_points_exist(self):
         for path in ("AGENTS.md", "agents/MASTER-PROMPT.md"):

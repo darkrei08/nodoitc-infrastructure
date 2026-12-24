@@ -1,3 +1,3 @@
-# Pagina spostata / Page moved
+# Optional services
 
-[Italiano](it/README.md#chapter-03) · [English](en/README.md#chapter-03)
+This topic is maintained in the [English guide](en/03-services.md).

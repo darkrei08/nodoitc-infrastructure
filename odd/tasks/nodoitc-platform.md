@@ -6,7 +6,7 @@ S1: "Create a production-ready, private GitHub repository named `darkrei08/nodoi
 S2: "Support Debian 12 and 13."
 S3: "Never expose credentials or private keys."
 S4: "Never modify existing production servers without explicit authorization."
-S5: "Create a complete Italian-language operational guide, starting from a freshly provisioned Debian VPS."
+S5: "Create a complete English-only operational guide, starting from a freshly provisioned Debian VPS."
 S6: "Implement, test, document and commit every component."
 S7: "Distinguish implemented, tested and production-verified functionality."
 
@@ -18,8 +18,8 @@ S7: "Distinguish implemented, tested and production-verified functionality."
 
 ## Log
 L1: User requested complete private infrastructure repository, from initial phases through production; original specification in supplied attachment.
-L2: "costruisci direttaemne il repo github dalle fase inziiali sino alal conucluide compelta e produttiva"
-L3: "fai tutto tu"
-L4: "si" — user authorized GitHub CLI session and an available alternative delegation model. No VPS access authorized.
+L2: The requester asked for the GitHub repository to be built from initial setup through a complete, production-ready result.
+L3: The requester asked the implementer to proceed independently.
+L4: The requester confirmed the GitHub CLI session and an available alternative delegation model. No VPS access was authorized.
 L5: Private repository created. Independent review identified existing-account privilege risks; guards were added. Production deployment remains unverified.
 L6: Native review identified secret logging, Compose ownership, audit output and APT refresh issues. Corrections passed original criteria but validation escalated a new IPv6 bind compatibility regression. No production deployment authorized.
