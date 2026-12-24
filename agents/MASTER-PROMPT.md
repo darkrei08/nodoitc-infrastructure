@@ -1,34 +1,46 @@
-# NodoITC master prompt
+# Master prompt — NodoITC Infrastructure
 
-Use this template when assigning work to an agent. Replace the bracketed fields; do not include credentials.
+Copy this template into a new agent task. Replace every bracketed field before execution; never include credentials.
 
 ```text
-Work on the NodoITC infrastructure repository.
+Work on the darkrei08/nodoitc-infrastructure repository. Read [AGENTS.md](../AGENTS.md) before acting.
 Goal: [specific outcome]
-Scope: [files or subsystem]
-Authorization: [local read-only / local edits; explicitly authorized remote destination, operation and credential if applicable]
+Scope: [issue, files or subsystem]
+Authorization: [local read-only / local edits / explicit remote target, operation and credential/session]
 Constraints: [environment, non-goals, approval gates]
 Acceptance: [observable checks]
 
-Read AGENTS.md and the relevant chapter of wiki/it/README.md or wiki/en/README.md.
-Inspect Git status and existing implementation before proposing changes.
-Separate verified facts from examples and assumptions. Do not access remote systems,
-secrets or ambient credentials without explicit authorization. Do not publish or merge.
-For local edits, preserve unrelated changes, update both language editions where relevant,
-and run the smallest relevant checks. Report commands, outcomes, skipped checks,
-risks and the next safe step. Stop before any action outside the authorized scope.
+Read AGENTS.md, the relevant section of wiki/en/README.md, docs/readiness.md,
+and only the implementation and tests required for this task. Inspect the local
+branch, exact baseline SHA and worktree status before editing. Inspect remote
+issues, PRs and CI only when remote-read authorization is explicit; otherwise
+record remote evidence as NOT RUN.
+
+Default authorization is local analysis, edits and isolated validation only.
+Do not access remote systems, secrets, ambient credentials or paid capacity
+without explicit authorization. Do not publish, merge, close issues or change
+production state unless the authorization field names that operation.
+
+Use the dependency order: bootstrap and idempotency; private network and SSH;
+backup and isolated restore; optional platform; optional agent design; release
+acceptance. For every change, update the English guide with prerequisites,
+execution location, exact safe command, expected evidence, failure/rollback and
+next step. Run focused checks, then the required repository gates. Report
+PASS, FAIL, BLOCKED or NOT RUN with commands and exact SHAs. Stop before any
+action outside the authorized scope.
 ```
 
 ## Example: documentation review
 
 ```text
-Goal: Review the SSH chapter for consistency with the actual Ansible roles.
-Scope: Local read-only inspection of wiki/it/README.md, wiki/en/README.md and SSH roles.
-Acceptance: List discrepancies with file locations and safe corrections.
+Goal: Review the Komodo and Docker socket proxy guidance against repository files.
+Scope: Local read-only inspection of wiki/en/README.md, compose/, roles/ and tests/.
+Authorization: local read-only.
+Acceptance: list verified facts, unsafe assumptions and concrete corrections.
 ```
 
-## Example: proposed canary
+## Example: canary plan
 
-Request a plan first. Identify the target, authorized credential, backup and recovery path,
-verification and rollback criteria. A plan does not authorize a live run. Never include a
-secret value in the prompt or output.
+Request a plan before a live run. Identify target, credential/session, backup,
+recovery path, verification, rollback and stop criteria. A plan does not itself
+authorize deployment. Never place secret values in the prompt or output.

@@ -1,28 +1,34 @@
-# Stato e criteri di rilascio
+# Release readiness
 
-Questo repository è una base IaC **non ancora certificata per produzione**.
-Nessun VPS è stato raggiunto o modificato durante lo sviluppo.
+This repository is an IaC foundation and is **not certified for production**. No real VPS was modified during the documentation work. Documentation, syntax checks and CI are not runtime evidence.
 
-| Area | Stato | Verifica ancora necessaria |
+Acceptance path: [English release chapter](../wiki/en/README.md#chapter-20), [repository audit](repository-audit.md), and [live issues](https://github.com/darkrei08/nodoitc-infrastructure/issues).
+
+| Area | Current evidence | Still required |
 |---|---|---|
-| Bootstrap e baseline | Playbook e guardie | Prova su Debian 12/13 e canary con console |
-| Tailscale | Installazione e relay opt-in | Enrollment, policy, UDP e accesso privato |
-| SSH e firewall | Procedura manuale | Revisione per host e prova di recupero |
-| Docker, Traefik, Zot | Configurazione opt-in | TLS, porte, autenticazione e workload reali |
-| K3s | Installazione standalone opt-in | Ripristino, networking e compatibilità workload |
-| GitOps e HA | Argo CD opt-in, esempi; HA non implementata | SSO, sincronizzazione, quorum e test di failover |
-| Backup | Restic e snapshot SQLite opzionali | Restore isolato, backup DB e replica off-site |
-| Kestra | Workflow di esempio | Esecuzione isolata e gestione credenziali |
-| Agenti | Preparazione account e policy | Integrazione Herdr/PI/CPA e test multi-host |
-| Proxmox e TrueNAS | Indicazioni operative | Inventario, permessi, prove storage |
+| Bootstrap and baseline | Guarded playbooks; CI bootstrap twice in Debian 12/13 containers | Negative cases and systemd VM/canary with provider console |
+| Tailscale | Installation and opt-in relay playbooks | Enrollment, policy, UDP reachability and private access |
+| SSH and firewall | Manual procedures and documented boundaries | Per-host review and recovery test |
+| Docker, Traefik, Zot | Opt-in configuration and guidance | TLS, ports, auth, persistence and real workloads |
+| K3s | Opt-in standalone installation | Restore, networking and workload compatibility; HA decision |
+| GitOps and HA | Argo CD examples; HA not implemented | SSO, sync, quorum, failure-domain and failover tests |
+| Backup | Restic and SQLite snapshot examples | Isolated restore, database consistency, off-site replication and RPO/RTO |
+| Kestra | Example workflows | Isolated execution and credential handling |
+| Agents | Account preparation and capability example | Herdr/Pi/CLIProxyAPI compatibility and multi-host tests |
+| Proxmox and TrueNAS | Operational guidance | Inventory, permissions and storage/recovery tests |
+| GitOps for Compose | Doco-CD and Komodo are optional candidates | Select one, pin versions, prove rollback and secret handling |
+| CI runners | GitHub-hosted runner image reference | Do not use runner-images as a production self-hosted image without an explicit build and patch process |
 
-Non usare la presenza di un file o il successo della sintassi come prova di
-funzionamento. Prima del rilascio servono test di idempotenza, backup e restore,
-accesso di emergenza e approvazione esplicita per ogni nodo.
+Before release, prove idempotency, backup and isolated restore, emergency access, monitoring and explicit approval for each node. A green CI run does not certify any VPS.
 
-## Riferimenti
+## References reviewed
 
 - [Ansible Vault](https://docs.ansible.com/projects/ansible/latest/vault_guide/vault.html)
-- [Tailscale Peer Relays](https://tailscale.com/docs/features/peer-relay)
-- [Docker su Debian](https://docs.docker.com/engine/install/debian/)
+- [Tailscale peer relays](https://tailscale.com/docs/features/peer-relay)
+- [Docker Engine on Debian](https://docs.docker.com/engine/install/debian/)
 - [K3s embedded etcd](https://docs.k3s.io/datastore/ha-embedded)
+- [GitHub runner images](https://github.com/actions/runner-images)
+- [agent-readiness](https://github.com/deboste/agent-readiness)
+- [Doco-CD](https://doco.cd/)
+- [Komodo](https://komo.do/docs)
+- [Kompose](https://kompose.io/)

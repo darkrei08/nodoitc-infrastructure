@@ -1,31 +1,57 @@
-# NodoITC agent contract
+# NodoITC repository instructions
 
-This repository contains Ansible infrastructure automation and a bilingual operations wiki.
-Treat the checkout as the source of truth; examples are not proof of a deployed service.
+## Mission and entry points
 
-## Start here
+Maintain reproducible, secure Infrastructure as Code for Debian 12/13 VPS and future Proxmox/TrueNAS nodes. Prefer simple, independently recoverable components. This repository is not certified for production.
 
-1. Read the relevant [Italian](wiki/it/README.md#learning-path) or [English](wiki/en/README.md#learning-path) learning path.
-2. Read only the chapter and implementation relevant to the task. Use [the master prompt](agents/MASTER-PROMPT.md) to scope work.
-3. Check Git status before editing. Preserve existing changes and never overwrite unrelated work.
+- Human onboarding: [Master Wiki](wiki/README.md) and [English guide](wiki/en/README.md).
+- Reusable mission prompt: [MASTER-PROMPT](agents/MASTER-PROMPT.md).
+- Current gates: [readiness](docs/readiness.md) and [production issues](https://github.com/darkrei08/nodoitc-infrastructure/issues).
+- Read only the relevant playbook, role, inventory, tests and linked guide before changing files.
 
-## Boundaries
+## Repository map
 
-- Distinguish local analysis from live operations. Remote access or transfer requires explicit authorization for the destination, operation and credential/session. Do not discover or reuse ambient SSH agents or sessions.
-- Do not print, commit or copy secrets, private keys, tokens, inventories containing sensitive data or kubeconfigs. Use placeholders in examples.
-- Treat SSH, sudo, Docker access, firewall, Tailscale and secret changes as security-sensitive. Never apply to production as a side effect of documentation work.
-- For approved live changes, verify host identity and recovery access first; start with one canary. Check access and rollback before expanding. A dry run is not proof of safety.
-- Do not publish, push, merge or change repository visibility without separate authorization.
+| Path | Responsibility |
+|---|---|
+| `inventory/`, `keys/`, `policies/` | Example node groups, safe defaults, public-key inputs and example tailnet policy |
+| `playbooks/`, `roles/`, `ansible.cfg` | Host provisioning and guards; role behavior is authoritative |
+| `compose/`, `kubernetes/` | Optional Compose, standalone K3s and GitOps resources |
+| `backup/` | Restic and K3s SQLite backup scripts and systemd units |
+| `kestra/`, `agents/` | Optional workflow examples and agent preparation |
+| `scripts/`, `tests/`, `.github/workflows/` | Local and CI validation |
+| `wiki/`, `docs/` | Progressive human guides, technical reference and readiness |
 
-## Working conventions
+## Work loop
 
-- Keep operational instructions in `wiki/it/README.md` and `wiki/en/README.md` in sync. Preserve stable chapter anchors and explain where to run commands, expected results and recovery.
-- Verify examples against actual playbooks, roles and defaults. Mark optional, example, unverified and implemented capabilities distinctly.
-- Keep secrets out of logs and examples. Prefer least privilege; Docker group access is effectively root-equivalent.
-- Use conventional commits if commits are authorized. Do not add AI attribution.
+1. Confirm repository, branch/SHA, status and diff locally. Inspect issues, PRs and CI only when remote-read authorization is explicit; otherwise mark remote evidence NOT RUN. Preserve unrelated edits and branches.
+2. Select the smallest unblocked task. Follow #1 bootstrap → #2 network and #3 recovery → #4 platform and #5 agent design → #6 release acceptance unless live evidence changes the graph.
+3. Work from a task branch based on `dev`; `main` is the stable release line. Never force-push, bypass checks or merge without explicit authority.
+4. Discover actual tools before using them. Never install tools silently, invent delegation, consume unapproved paid capacity or use an unverified worker.
+5. Test the narrowest affected behavior, then required gates. Keep docs and tests with the behavior they describe.
+6. Report `PASS`, `FAIL`, `BLOCKED` or `NOT RUN` against the exact candidate SHA. CI green is not proof of a real deployment.
 
-## Validation and handoff
+## Operational boundaries — fail closed
 
-Run `bash scripts/verify.sh` in a suitable isolated Linux environment when available. Run focused tests with `python3 -m unittest discover -s tests -v`. Report unavailable checks rather than claiming success. Do not run deployment playbooks to validate documentation.
+- Local repository work does not authorize SSH, tailnet enrollment, provider APIs, live audits, deployments or remote mutation. Remote work requires explicit target, operation, credential/session, window and rollback.
+- Use one approved canary at a time, explicit local inventory, `--limit <host>`, a reviewed plan, provider console, verified backup and an independent recovery path. Check mode is incomplete and is not authorization.
+- Passwordless Ansible sudo and rootful Docker access are root-equivalent. Keep admin, automation, agent and application identities separate. Do not grant agents root, Docker socket or provider access by default.
+- Never commit secrets, private keys, real inventories, auth state, kubeconfigs, dumps or operational logs. Do not expose secrets through command lines or `--diff`.
+- No destructive storage operation, volume removal, prune, destructive restore, firewall/SSH cutover, reboot, upgrade, GitOps sync or credential change without separate approval.
 
-Report changed files, checks and their results, remaining risks, and the next safe step. Never equate CI success with production readiness.
+## Engineering and validation
+
+- Use Debian 12/13, FQCN Ansible modules, idempotent roles, fail-closed inputs and no broad changes to unmanaged workloads.
+- Pin dependency versions/digests where applicable and verify upstream compatibility against official documentation.
+- From a Linux controller:
+
+  ```bash
+  python3 -m venv .venv
+  source .venv/bin/activate
+  python -m pip install -r requirements-ci.txt
+  bash scripts/verify.sh
+  python -m unittest discover -s tests -v
+  ```
+
+- Run `scripts/integration-bootstrap.sh` only as root inside a freshly created disposable Debian container, never on a workstation or existing VPS. Run two passes and retain the recap.
+- Add a negative/recovery test for each material guard change.
+- Update the English guide with prerequisites, location, command, expected evidence, stop/rollback and next step. Keep Italian pages only as compatibility translations; English is canonical.

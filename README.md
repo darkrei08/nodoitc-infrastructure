@@ -1,26 +1,44 @@
 # NodoITC Infrastructure
 
-Infrastructure as Code per VPS Debian e integrazione del laboratorio Proxmox.
+Secure Infrastructure as Code for Debian 12/13 VPS with optional Proxmox/TrueNAS, Tailscale, Docker, registry, backup and agent integration.
 
-## Guida operativa unica / Unified operations guide
+**Status: development; not production-certified.** No document or green CI run proves that a real VPS, restore, HA cluster or service deployment works.
 
-- [Italiano](wiki/it/README.md)
-- [English](wiki/en/README.md)
+## Start here
 
-## Agenti / Agents
-
-- [Contratto operativo / Operating contract](AGENTS.md)
+- [English master wiki](wiki/en/README.md#learning-path)
+- [Repository contract](AGENTS.md)
 - [Master prompt](agents/MASTER-PROMPT.md)
-- [Percorso progressivo / Learning path](wiki/it/README.md#learning-path) · [English](wiki/en/README.md#learning-path)
+- [Release readiness](docs/readiness.md)
+- [Live production issues](https://github.com/darkrei08/nodoitc-infrastructure/issues)
 
-Le due edizioni contengono procedure, comandi, output attesi e riferimenti.
-The two editions contain procedures, commands, expected outputs and references.
+The guide is progressive: controller → identities and secrets → one canary → private network → isolated restore → optional services → agent design → release acceptance. Do not run every playbook in sequence.
 
-## Repository
+## Repository layout
 
-- [Playbook](playbooks/) · [Roles](roles/) · [Inventories](inventory/)
-- [Release readiness](docs/readiness.md) · [CI validation](.github/workflows/validate.yml)
+| Path | Purpose |
+|---|---|
+| `inventory/`, `keys/`, `policies/` | Example inventories, public-key inputs and network policy examples |
+| `playbooks/`, `roles/` | Debian provisioning and guarded roles |
+| `compose/`, `kubernetes/` | Optional container and standalone K3s resources |
+| `backup/`, `kestra/`, `agents/` | Backup, workflow and agent examples |
+| `docs/`, `wiki/` | Technical reference and progressive operations guide |
+| `tests/`, `scripts/`, `.github/workflows/` | Local and CI validation |
 
-Le procedure non autorizzano modifiche ai sistemi in esercizio. Non pubblicare
-chiavi, password, token o kubeconfig. La CI non certifica la produzione.
-Live changes require authorization. Never commit secrets; CI does not certify production.
+## Validation
+
+From an isolated Linux controller:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-ci.txt
+python -m unittest discover -s tests -v
+bash scripts/verify.sh
+```
+
+Do not run `scripts/integration-bootstrap.sh` on a workstation or an existing VPS: it creates users and sudoers.
+
+## Security
+
+Remote work requires explicit target, operation, credential/session, window and rollback. Never commit secrets, private keys, real inventories or kubeconfigs. Development targets `dev`; `main` is the stable release line.

@@ -1,47 +1,23 @@
-# Operazioni AI opzionali
+# Optional AI operations
 
-I file in `agents/` sono esempi, non worker attivi. `capabilities.example.yml`
-è un inventario manuale: registrare solo capacità effettivamente verificate,
-repository consentiti, accesso di rete e necessità di approvazione. Non contiene
-credenziali. Nessun servizio viene abilitato automaticamente.
+Files under `agents/` are examples, not active workers. `capabilities.example.yml` is a manually maintained inventory: record only verified capabilities, allowed repositories, network access and approval requirements. It contains no credentials and enables no service automatically.
 
-## Preparazione del nodo
+## Host preparation
 
-Solo dopo autorizzazione esplicita, aggiungere il nodo al gruppo `agent_hosts`
-in un inventario controllato. Verificare l'identità SSH e il piano prima di usare
-`ansible-playbook -i inventory/hosts.yml playbooks/agents.yml --limit <host> --check -e agent_host_confirm_setup=true`.
-Per applicare, ripetere senza `--check` e con
-`-e agent_host_confirm_setup=true` soltanto dopo l'approvazione. Il ruolo crea
-un account di sistema senza login e una directory privata; non installa software,
-non configura sudo, non distribuisce chiavi e non avvia agenti.
-Alla prima esecuzione il controllo può segnalare che l'account o il gruppo non
-esiste ancora: la modalità check non li crea realmente.
+Only after explicit authorization, add a node to the `agent_hosts` group in a controlled inventory. Verify SSH identity and the plan before running:
 
-`codex-review.service.example` è un modello systemd non installato. Richiede
-Codex installato e verificato in `/usr/local/bin/codex`, un checkout dedicato in
-`/srv/nodoitc-review` leggibile dall'account, autenticazione autorizzata e
-configurazione di rete separata. Il modello non configura firewall né segreti.
-Verificare versione e percorsi, limiti di risorse, configurazione Codex e server
-MCP prima dell'uso. Il sandbox di Codex non sostituisce l'isolamento del sistema;
-il servizio può richiedere accesso al provider. Non concedere accesso a sistemi
-di produzione. Il servizio è oneshot e non ha un timer automatico.
+```bash
+ansible-playbook -i inventory/hosts.yml playbooks/agents.yml --limit <host> --check -e agent_host_confirm_setup=true
+```
+
+Apply only after approval by repeating without `--check` and with `-e agent_host_confirm_setup=true`. The role creates a non-login system account and private directory; it does not install software, configure sudo, distribute keys or start an agent. The first check run may report that the account or group is absent because check mode does not create them.
+
+`codex-review.service.example` is an uninstalled systemd template. It requires a verified Codex binary at `/usr/local/bin/codex`, a dedicated checkout at `/srv/nodoitc-review`, authorized authentication and separate network configuration. It does not configure firewall or secrets. Verify versions, paths, resource limits, Codex configuration and MCP servers before use. A Codex sandbox is not host isolation. Never give it production access. The template is oneshot and has no automatic timer.
 
 ## Kestra
 
-`kestra/validate.example.yml` esegue un controllo sintattico manuale senza
-collegarsi ai nodi. Importare in un namespace controllato con il plugin Ansible
-e file di namespace corrispondenti alla revisione verificata. `audit.example.yml`
-richiede invece accesso SSH autorizzato, known_hosts verificato e il segreto
-dedicato indicato nel flusso. Il suo output può contenere informazioni operative:
-limitare accesso, conservazione e registrazione. Non attivare trigger o audit
-su produzione senza autorizzazione esplicita. Verificare le versioni dei plugin
-e l'immagine del runner prima dell'importazione; fissare versioni approvate.
+`kestra/validate.example.yml` performs a manual syntax check without connecting to nodes. Import it into a controlled namespace with the Ansible plugin and matching namespace files. `audit.example.yml` requires authorized SSH, verified `known_hosts` and the dedicated secret named by the flow. Its output can contain operational information; restrict access, retention and logging. Do not enable triggers or production audits without explicit authorization. Pin approved plugin versions and runner images before import.
 
-Non è stata verificata un'installazione reale di Kestra o Codex. Prima di abilitare
-un worker, provare su un ambiente isolato e registrare esito e limiti nell'inventario.
-In caso di incidente interrompere il servizio autorizzato, revocare le credenziali
-interessate e conservare soltanto evidenze prive di segreti.
+No real Kestra or Codex installation has been verified. Test an isolated worker first and record results and limits in the inventory. During an incident stop the authorized service, revoke affected credentials and retain only evidence without secrets.
 
-Riferimenti: [Codex non-interactive](https://developers.openai.com/codex/noninteractive/),
-[Codex CLI](https://developers.openai.com/codex/cli/reference/),
-[Kestra AnsibleCLI](https://kestra.io/plugins/plugin-ansible/ansible-cli/io.kestra.plugin.ansible.cli.ansiblecli).
+References: [Codex non-interactive](https://developers.openai.com/codex/noninteractive/), [Codex CLI](https://developers.openai.com/codex/cli/reference/), [Kestra AnsibleCLI](https://kestra.io/plugins/plugin-ansible/ansible-cli/io.kestra.plugin.ansible.cli.ansiblecli).

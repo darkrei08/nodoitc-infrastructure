@@ -15,7 +15,7 @@ A guide for people and agents. Follow the chapters appropriate to your role. Ide
 | 2 | Prepare one node and verify private networking | [01](#chapter-01), [09](#chapter-09), [10](#chapter-10) |
 | 3 | Verify backup and isolated recovery | [04](#chapter-04) |
 | 4 | Evaluate optional services after recovery works | [08](#chapter-08), [12](#chapter-12), [17](#chapter-17), [18](#chapter-18) |
-| 5 | Bound agent work | [19](#chapter-19), [contract](../../AGENTS.md), [prompt](../../agents/MASTER-PROMPT.md) |
+| 5 | Bound agent work and optional distributed design | [19](#chapter-19), [distributed design](07-distributed-ai.md), [contract](../../AGENTS.md), [prompt](../../agents/MASTER-PROMPT.md) |
 | 6 | Assess release readiness | [20](#chapter-20) |
 
 Do not run every command in sequence: each phase requires the preceding prerequisites. Optional phases are not required for bootstrap.
@@ -43,6 +43,9 @@ Do not run every command in sequence: each phase requires the preceding prerequi
 - [18 — Docker for a new user](#chapter-18)
 - [19 — Optional agents](#chapter-19)
 - [20 — Release verification](#chapter-20)
+- [21 — External solutions and decision guide](#chapter-21)
+- [Distributed AI design (detailed)](07-distributed-ai.md)
+- [Release acceptance (detailed)](08-release.md)
 
 ---
 
@@ -315,11 +318,11 @@ Guidance for LLM agents reading or proposing changes to NodoITC. It grants no op
 
 ### Sequence
 
-1. **IT:** Leggi [indice](README.md), [runbook](#chapter-01), inventario e playbook interessato. Verifica branch e diff. **EN:** Read the index, runbook, inventory and relevant playbook. Check branch and diff.
-2. **IT:** Distingui lettura, simulazione e modifica. Prima di accessi remoti richiedi destinazione, operazione e credenziale autorizzate. **EN:** Distinguish read, simulation and mutation. Require authorization for remote destination, operation and credential.
-3. **IT:** Non stampare secret, output di debug sensibile, kubeconfig o chiavi. Non usare credenziali ambientali. **EN:** Never print secrets, sensitive debug output, kubeconfigs or keys. Do not reuse ambient credentials.
-4. **IT:** Usa un solo canary e verifica accesso di recupero. Non aggirare guardie, controlli SSH o conferme. **EN:** Use one canary and verify recovery access. Never bypass guards, SSH checks or confirmations.
-5. **IT:** Esegui verifiche locali pertinenti; separa risultati osservati da ipotesi e attività non eseguite. **EN:** Run relevant local checks; separate observed results from assumptions and unexecuted work.
+1. Read the index, runbook, inventory and relevant playbook. Check branch and diff.
+2. Distinguish read-only analysis, simulation and mutation. Before remote access require an authorized destination, operation and credential/session.
+3. Never print secrets, sensitive debug output, kubeconfigs or keys. Do not reuse ambient credentials.
+4. Use one canary and verify recovery access. Never bypass guards, SSH checks or confirmations.
+5. Run relevant local checks; separate observed results from assumptions and unexecuted work.
 
 ```bash
 git status --short --branch
@@ -328,7 +331,7 @@ ansible-inventory -i inventory/bootstrap.yml --graph
 ansible-playbook -i inventory/bootstrap.yml playbooks/bootstrap.yml --syntax-check
 ```
 
-### Passaggio di consegne
+### Handoff
 
 ```yaml
 scope: local-read-only
@@ -1411,3 +1414,11 @@ bash scripts/verify.sh
 ~~~
 
 Expect exit zero. Record missing tools or failed tests as unverified or failed. CI does not replace real-node checks. Do not deploy without authorization.
+
+---
+
+<a name="chapter-21"></a>
+
+## 21 — External solutions and decision guide
+
+Use the detailed [external solutions chapter](21-external-solutions.md) to compare GitHub runner images, agent-readiness, Doco-CD, Komodo and Kompose. These are optional candidates, not installed or production-verified components.
